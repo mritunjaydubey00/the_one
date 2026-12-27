@@ -2,6 +2,7 @@ export type PageContent = {
   title?: string;
   text: string;
   caption?: string;
+  photoKey?: string;
 };
 
 export type CardContent = {
