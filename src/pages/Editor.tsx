@@ -14,17 +14,17 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   const [closingText, setClosingText] = useState('Forever yours');
   const [passcode, setPasscode] = useState('');
   const [enablePasscode, setEnablePasscode] = useState(false);
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [pagePhotos, setPagePhotos] = useState<Record<number, File | null>>({});
+  const [pagePreviews, setPagePreviews] = useState<Record<number, string | null>>({});
   const [showCheckout, setShowCheckout] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  async function handlePhotoSelect(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoSelect(pageIndex: number, e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     const compressed = await compressImage(file);
-    setPhotoFile(compressed);
-    setPhotoPreview(URL.createObjectURL(compressed));
+    setPagePhotos((p) => ({ ...p, [pageIndex]: compressed }));
+    setPagePreviews((p) => ({ ...p, [pageIndex]: URL.createObjectURL(compressed) }));
   }
 
   // Mock function — easy to swap for real Razorpay
@@ -72,23 +72,24 @@ export default function Editor({ onBack }: { onBack: () => void }) {
 
     const shareSlug = nanoid(10);
 
-    // Upload photo to R2 if present
-    let photoKey: string | null = null;
-    if (photoFile) {
+    // Upload per-page photos to R2
+    const pageKeys: Record<number, string | null> = {};
+    for (const [idx, file] of Object.entries(pagePhotos)) {
+      if (!file) continue;
       try {
-        photoKey = await uploadImageToR2(photoFile, shareSlug);
+        pageKeys[Number(idx)] = await uploadImageToR2(file, shareSlug);
       } catch (err) {
-        console.error('Image upload failed:', err);
-        // Continue without photo — don't block save
+        console.error('Image upload failed for page', idx, err);
+        pageKeys[Number(idx)] = null;
       }
     }
 
     const pagesJson = {
-      p1: { text: page1Text, photoKey },
-      p2: { text: wishText },
-      p3: { text: memoryText },
-      p4: { text: promiseText },
-      p5: { text: closingText },
+      p1: { text: page1Text, photoKey: pageKeys[1] || null },
+      p2: { text: wishText, photoKey: pageKeys[2] || null },
+      p3: { text: memoryText, photoKey: pageKeys[3] || null },
+      p4: { text: promiseText, photoKey: pageKeys[4] || null },
+      p5: { text: closingText, photoKey: pageKeys[5] || null },
     };
 
     const { data: newCard, error } = await supabase.from('cards').insert({
@@ -237,18 +238,20 @@ export default function Editor({ onBack }: { onBack: () => void }) {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Couple Photo (WebP Compressed)</label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={handlePhotoSelect}
-              className="w-full text-sm text-slate-400 file:mr-4 file:rounded-xl file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-white/20"
-            />
-            {photoPreview && (
-              <img src={photoPreview} alt="Preview" className="mt-4 h-32 w-32 rounded-xl object-cover border border-white/20" />
-            )}
-          </div>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <div key={n}>
+              <label className="block text-sm font-medium text-slate-300 mb-2">Photo for Page {n} (optional)</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handlePhotoSelect(n, e)}
+                className="w-full text-sm text-slate-400 file:mr-4 file:rounded-xl file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-white/20"
+              />
+              {pagePreviews[n] && (
+                <img src={pagePreviews[n]!} alt={`Page ${n} preview`} className="mt-4 h-24 w-24 rounded-xl object-cover border border-white/20" />
+              )}
+            </div>
+          ))}
 
           <div className="rounded-xl bg-white/5 p-4 border border-white/10">
             <div className="flex items-center justify-between mb-3">

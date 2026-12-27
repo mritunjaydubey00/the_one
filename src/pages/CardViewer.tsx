@@ -148,10 +148,10 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
 
   const pagesArray = [
     { text: rawPages.p1?.text || 'For You', caption: rawPages.p1?.caption || 'Open when ready', photoKey: rawPages.p1?.photoKey },
-    { title: rawPages.p2?.title || 'The Wish', text: rawPages.p2?.text || '' },
-    { title: rawPages.p3?.title || 'The Memory', text: rawPages.p3?.text || '' },
-    { title: rawPages.p4?.title || 'The Promise', text: rawPages.p4?.text || '' },
-    { text: rawPages.p5?.text || 'Forever', caption: rawPages.p5?.caption || 'Yours' },
+    { title: rawPages.p2?.title || 'The Wish', text: rawPages.p2?.text || '', photoKey: rawPages.p2?.photoKey },
+    { title: rawPages.p3?.title || 'The Memory', text: rawPages.p3?.text || '', photoKey: rawPages.p3?.photoKey },
+    { title: rawPages.p4?.title || 'The Promise', text: rawPages.p4?.text || '', photoKey: rawPages.p4?.photoKey },
+    { text: rawPages.p5?.text || 'Forever', caption: rawPages.p5?.caption || 'Yours', photoKey: rawPages.p5?.photoKey },
   ];
 
   return (

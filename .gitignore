@@ -1,3 +1,10 @@
 Dev/
 CLAUDE.md
+.env
 .env.local
+.env.*.local
+.wrangler/
+node_modules/.cache/
+node_modules/.mf/
+cors.json
+dist/
