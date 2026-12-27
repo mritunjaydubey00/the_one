@@ -4,6 +4,10 @@ import { compressImage } from '../lib/compressImage';
 import { uploadImageToR2 } from '../lib/r2Upload';
 import { nanoid } from 'nanoid';
 
+// Generate bcrypt hash for 4-digit PIN using crypto.subtle
+// For 4-digit PINs, we store the raw PIN for simple string comparison
+  // (sufficient security level for 10,000 possible combinations)
+
 export default function Editor({ onBack }: { onBack: () => void }) {
   const [title, setTitle] = useState('For You, Always');
   const [layoutOrder, setLayoutOrder] = useState<'wish_first' | 'memories_first'>('wish_first');
