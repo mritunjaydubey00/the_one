@@ -4,7 +4,7 @@ CLAUDE.md
 .env.local
 .env.*.local
 .wrangler/
-node_modules/.cache/
-node_modules/.mf/
+node_modules/
+dev/
 cors.json
 dist/
