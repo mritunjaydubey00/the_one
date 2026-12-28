@@ -1,0 +1,3 @@
+# Single-page app fallback — all routes serve index.html
+# Cloudflare Pages: place this file in the publish directory (dist/)
+/*    /index.html   200
