@@ -14,11 +14,11 @@ export type AudioTrack = {
 };
 
 export const AUDIO_TRACKS: AudioTrack[] = [
-  { id: 'soft-piano', label: 'Soft Piano', mood: 'Warm & tender', r2Key: 'audio/soft-piano.mp3' },
-  { id: 'gentle-strings', label: 'Gentle Strings', mood: 'Romantic & slow', r2Key: 'audio/gentle-strings.mp3' },
-  { id: 'acoustic-guitar', label: 'Acoustic Guitar', mood: 'Cozy & intimate', r2Key: 'audio/acoustic-guitar.mp3' },
-  { id: 'music-box', label: 'Music Box', mood: 'Dreamy & nostalgic', r2Key: 'audio/music-box.mp3' },
-  { id: 'ambient-pad', label: 'Ambient Pad', mood: 'Calm & airy', r2Key: 'audio/ambient-pad.mp3' },
+  { id: 'ronaldoreyz-velvet-sax-romance-soulful-kizomba-instrumental-465297', label: 'Velvet Sax Romance', mood: 'Soulful & smooth', r2Key: 'audio/ronaldoreyz-velvet-sax-romance-soulful-kizomba-instrumental-465297.mp3' },
+  { id: 'the_mountain-soft-romance-252474', label: 'Soft Romance', mood: 'Gentle & warm', r2Key: 'audio/the_mountain-soft-romance-252474.mp3' },
+  { id: 'alanajordan-a-sweet-romance-245694', label: 'A Sweet Romance', mood: 'Tender & sweet', r2Key: 'audio/alanajordan-a-sweet-romance-245694.mp3' },
+  { id: 'atlasaudio-romance-636752', label: 'Romance', mood: 'Classic & romantic', r2Key: 'audio/atlasaudio-romance-636752.mp3' },
+  { id: 'susan-lu4esm-cancion-de-amor-eterno-422439', label: 'Cancion de Amor Eterno', mood: 'Eternal love', r2Key: 'audio/susan-lu4esm-cancion-de-amor-eterno-422439.mp3' },
 ];
 
 export const COMPLETE_STORY_BUNDLE_ADDONS = [

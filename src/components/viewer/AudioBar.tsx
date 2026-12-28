@@ -5,6 +5,11 @@ import { supabase } from '../../lib/supabase';
 export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { slug?: string; passcode?: string; enabled?: boolean; defaultTrackId?: string | null }) {
   const [trackId, setTrackId] = useState<string | null>(defaultTrackId || null);
   const [playing, setPlaying] = useState(false);
+
+  // Re-sync trackId when the passed-in defaultTrackId changes (card loads async)
+  useEffect(() => {
+    setTrackId(defaultTrackId || null);
+  }, [defaultTrackId]);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
 
@@ -15,8 +20,13 @@ export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { 
     if (!track) return;
     supabase.functions.invoke('r2-get-url', {
       body: { r2Key: track.r2Key, slug, passcode: passcode || null },
-    }).then(({ data }) => {
+    }).then(({ data, error }) => {
+      if (error) {
+        console.error('AudioBar: r2-get-url failed:', error.message);
+        return;
+      }
       if (data?.signedUrl) setAudioUrl(data.signedUrl);
+      else if (data?.error) console.error('AudioBar: card not accessible:', data.error);
     });
   }, [trackId, slug, passcode]);
 
