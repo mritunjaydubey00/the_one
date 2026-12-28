@@ -2,8 +2,8 @@ import { useState, useRef, useEffect } from 'react';
 import { AUDIO_TRACKS } from '../../config/audioTracks';
 import { supabase } from '../../lib/supabase';
 
-export default function AudioBar({ slug, passcode, enabled }: { slug?: string; passcode?: string; enabled?: boolean }) {
-  const [trackId, setTrackId] = useState<string | null>(null);
+export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { slug?: string; passcode?: string; enabled?: boolean; defaultTrackId?: string | null }) {
+  const [trackId, setTrackId] = useState<string | null>(defaultTrackId || null);
   const [playing, setPlaying] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);

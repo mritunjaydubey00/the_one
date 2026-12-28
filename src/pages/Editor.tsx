@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { compressImage } from '../lib/compressImage';
 import { uploadImageToR2 } from '../lib/r2Upload';
 import { nanoid } from 'nanoid';
+import { AUDIO_TRACKS } from '../config/audioTracks';
 
 export default function Editor({ onBack }: { onBack: () => void }) {
   const [title, setTitle] = useState('For You, Always');
@@ -14,6 +15,8 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   const [closingText, setClosingText] = useState('Forever yours');
   const [passcode, setPasscode] = useState('');
   const [enablePasscode, setEnablePasscode] = useState(false);
+  const [enableBgMusic, setEnableBgMusic] = useState(false);
+  const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
   const [pagePhotos, setPagePhotos] = useState<Record<number, File | null>>({});
   const [pagePreviews, setPagePreviews] = useState<Record<number, string | null>>({});
   const [showCheckout, setShowCheckout] = useState(false);
@@ -109,7 +112,11 @@ export default function Editor({ onBack }: { onBack: () => void }) {
       pages_json: pagesJson,
       status: 'draft',
       passcode_hash: enablePasscode && passcode.length === 4 ? (await supabase.rpc('hash_passcode', { p_pin: passcode })).data : null,
-      unlocked_addons: enablePasscode ? ['passcode_lock'] : [],
+      unlocked_addons: [
+        ...(enablePasscode ? ['passcode_lock'] : []),
+        ...(enableBgMusic && selectedTrack ? ['bg_music'] : []),
+      ],
+      music_track_id: enableBgMusic && selectedTrack ? selectedTrack : null,
     }).select('id').single();
 
     setSaving(false);
@@ -296,6 +303,43 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 placeholder="Enter 4-digit PIN"
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2 text-sm text-white tracking-widest"
               />
+            )}
+          </div>
+
+          <div className="rounded-xl bg-white/5 p-4 border border-white/10 mt-4">
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-sm font-medium text-slate-300">Add Background Music</label>
+              <input
+                type="checkbox"
+                checked={enableBgMusic}
+                onChange={(e) => setEnableBgMusic(e.target.checked)}
+                className="h-4 w-4 rounded accent-blood"
+              />
+            </div>
+            {enableBgMusic && (
+              <div className="space-y-3">
+                <p className="text-xs text-slate-400 mb-1">Choose one licensed romantic instrumental loop:</p>
+                <div className="flex flex-wrap gap-3">
+                  {AUDIO_TRACKS.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setSelectedTrack(t.id)}
+                      className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl border text-xs text-sm font-medium transition ${
+                        selectedTrack === t.id
+                          ? 'border-gold bg-gold/10 text-gold'
+                          : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {t.label}
+                      <span className="text-[10px] text-slate-500">{t.mood}</span>
+                    </button>
+                  ))}
+                </div>
+                {!selectedTrack && (
+                  <p className="text-xs text-rose-400">Please select a track.</p>
+                )}
+              </div>
             )}
           </div>
 

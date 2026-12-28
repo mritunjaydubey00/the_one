@@ -201,7 +201,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
           </div>
         </section>
       </div>
-      <AudioBar slug={slug} passcode={passcode} enabled={Boolean(card?.unlocked_addons?.includes('bg_music'))} />
+      <AudioBar slug={slug} passcode={passcode} enabled={Boolean(card?.unlocked_addons?.includes('bg_music'))} defaultTrackId={card?.music_track_id || null} />
       {/* Report Abuse link for IT Rules compliance */}
       <a
         href="mailto:grievance@example.com?subject=Report%20Abuse%20-%20Letter"
