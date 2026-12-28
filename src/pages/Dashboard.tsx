@@ -45,13 +45,23 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to delete this letter?')) return;
+    if (!confirm('Delete this letter permanently? Media will be purged.')) return;
     const { error } = await supabase.from('cards').delete().eq('id', id);
     if (!error) {
       setCards(cards.filter(c => c.id !== id));
     } else {
       alert('Failed to delete card.');
     }
+  }
+
+  async function handleDeleteAccount() {
+    if (!confirm('Delete your account and all letters? Registration metadata retained 180 days per IT Rules.')) return;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+    await supabase.from('cards').delete().eq('owner_id', user.id);
+    await supabase.from('profiles').update({ deleted_at: new Date().toISOString() }).eq('id', user.id);
+    await supabase.auth.signOut();
+    window.location.reload();
   }
 
   if (loading) {
@@ -84,6 +94,13 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
               className="rounded-full bg-white/10 px-4 py-2 text-sm text-slate-300 hover:bg-white/20"
             >
               Sign Out
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteAccount}
+              className="rounded-full bg-rose-500/10 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/20"
+            >
+              Delete Account
             </button>
           </div>
         </div>

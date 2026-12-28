@@ -4,9 +4,14 @@ import CardViewer from './pages/CardViewer';
 import Dashboard from './pages/Dashboard';
 import Editor from './pages/Editor';
 import Admin from './pages/Admin';
+import Terms from './pages/Terms';
+import Privacy from './pages/Privacy';
+import Refunds from './pages/Refunds';
+import Contact from './pages/Contact';
+import Grievance from './pages/Grievance';
 import { supabase } from './lib/supabase';
 
-type Route = 'landing' | 'viewer' | 'dashboard' | 'editor' | 'admin';
+type Route = 'landing' | 'viewer' | 'dashboard' | 'editor' | 'admin' | 'terms' | 'privacy' | 'refunds' | 'contact' | 'grievance';
 
 export default function App() {
   const [route, setRoute] = useState<Route>('landing');
@@ -22,11 +27,12 @@ export default function App() {
       setSessionChecked(true);
       return;
     }
-    if (path === '/admin') {
-      setRoute('admin');
-      setSessionChecked(true);
-      return;
-    }
+    if (path === '/admin') { setRoute('admin'); setSessionChecked(true); return; }
+    if (path === '/terms') { setRoute('terms'); setSessionChecked(true); return; }
+    if (path === '/privacy') { setRoute('privacy'); setSessionChecked(true); return; }
+    if (path === '/refunds') { setRoute('refunds'); setSessionChecked(true); return; }
+    if (path === '/contact') { setRoute('contact'); setSessionChecked(true); return; }
+    if (path === '/grievance') { setRoute('grievance'); setSessionChecked(true); return; }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) {
@@ -74,6 +80,11 @@ export default function App() {
       )}
       {route === 'editor' && <Editor onBack={() => setRoute('dashboard')} />}
       {route === 'admin' && <Admin />}
+      {route === 'terms' && <Terms />}
+      {route === 'privacy' && <Privacy />}
+      {route === 'refunds' && <Refunds />}
+      {route === 'contact' && <Contact />}
+      {route === 'grievance' && <Grievance />}
     </div>
   );
 }

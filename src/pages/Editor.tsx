@@ -4,10 +4,6 @@ import { compressImage } from '../lib/compressImage';
 import { uploadImageToR2 } from '../lib/r2Upload';
 import { nanoid } from 'nanoid';
 
-// Generate bcrypt hash for 4-digit PIN using crypto.subtle
-// For 4-digit PINs, we store the raw PIN for simple string comparison
-  // (sufficient security level for 10,000 possible combinations)
-
 export default function Editor({ onBack }: { onBack: () => void }) {
   const [title, setTitle] = useState('For You, Always');
   const [layoutOrder, setLayoutOrder] = useState<'wish_first' | 'memories_first'>('wish_first');
@@ -22,6 +18,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   const [pagePreviews, setPagePreviews] = useState<Record<number, string | null>>({});
   const [showCheckout, setShowCheckout] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photoConsentGiven, setPhotoConsentGiven] = useState(false);
 
   async function handlePhotoSelect(pageIndex: number, e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -76,6 +73,14 @@ export default function Editor({ onBack }: { onBack: () => void }) {
 
     const shareSlug = nanoid(10);
 
+    // Photo consent: sender must confirm right/consent to upload receiver's photos
+    const hasAnyPhoto = Object.values(pagePhotos).some(Boolean);
+    if (hasAnyPhoto && !photoConsentGiven) {
+      alert('Please confirm photo consent: I confirm I have the right/consent to upload these photos of the receiver.');
+      setSaving(false);
+      return;
+    }
+
     // Upload per-page photos to R2
     const pageKeys: Record<number, string | null> = {};
     for (const [idx, file] of Object.entries(pagePhotos)) {
@@ -103,7 +108,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
       layout_order: layoutOrder,
       pages_json: pagesJson,
       status: 'draft',
-      passcode_hash: enablePasscode && passcode.length === 4 ? passcode : null,
+      passcode_hash: enablePasscode && passcode.length === 4 ? (await supabase.rpc('hash_passcode', { p_pin: passcode })).data : null,
       unlocked_addons: enablePasscode ? ['passcode_lock'] : [],
     }).select('id').single();
 
@@ -240,6 +245,21 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               onChange={(e) => setClosingText(e.target.value)}
               className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white"
             />
+          </div>
+
+          <div className="rounded-xl bg-white/5 p-4 border border-white/10">
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-sm font-medium text-slate-300">Photo Consent</label>
+              <input
+                type="checkbox"
+                checked={photoConsentGiven}
+                onChange={(e) => setPhotoConsentGiven(e.target.checked)}
+                className="h-4 w-4 rounded accent-blood"
+              />
+            </div>
+            <p className="text-xs text-slate-400">
+              I confirm I have the right / consent to upload these photos of the receiver.
+            </p>
           </div>
 
           {[1, 2, 3, 4, 5].map((n) => (

@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 export default function Landing({ onEnter, onDashboard }: { onEnter: () => void; onDashboard: () => void }) {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [adultConfirmed, setAdultConfirmed] = useState(false);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -55,10 +56,15 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
 
       <div className="mt-8 max-w-sm w-full rounded-2xl bg-white/5 p-6 border border-white/10">
         <h2 className="serif text-lg text-gold mb-3">Sign in to Create Letters</h2>
+        <label className="flex items-center gap-2 text-xs text-slate-400 mb-4 cursor-pointer">
+          <input type="checkbox" checked={adultConfirmed} onChange={(e) => setAdultConfirmed(e.target.checked)} className="accent-gold" />
+          I confirm I am 18+ and accept the <a href="/terms" className="text-gold hover:underline">Terms</a> &amp; <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a>.
+        </label>
         <button
           type="button"
           onClick={handleGoogle}
-          className="w-full rounded-xl bg-white text-slate-900 font-semibold py-2.5 text-sm mb-4 transition hover:bg-slate-200"
+          disabled={!adultConfirmed}
+          className="w-full rounded-xl bg-white text-slate-900 font-semibold py-2.5 text-sm mb-4 transition hover:bg-slate-200 disabled:opacity-40"
         >
           Sign in with Google
         </button>

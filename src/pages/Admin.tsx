@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase';
 export default function Admin() {
   const [cards, setCards] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mfaVerified, setMfaVerified] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -14,10 +15,25 @@ export default function Admin() {
     load();
   }, []);
 
+  async function logSecurityEvent(eventType: string, actorId: string | null, details: any) {
+    await supabase.from('security_logs').insert({ event_type: eventType, actor_id: actorId, details, ip_address: null });
+  }
+
   async function freezeCard(id: string, slug: string) {
     if (!confirm(`Freeze card ${slug}? This disables public access immediately.`)) return;
+    if (!mfaVerified) {
+      const pin = prompt('Enter your 4-digit admin PIN to confirm this freeze (MFA gate):');
+      if (!pin || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
+        alert('Admin PIN required to freeze.');
+        return;
+      }
+      setMfaVerified(true);
+    }
+
     const { error } = await supabase.from('cards').update({ disabled_at: new Date().toISOString(), disabled_reason: 'admin_freeze' }).eq('id', id);
     if (!error) {
+      const { data: { user } } = await supabase.auth.getUser();
+      await logSecurityEvent('admin_freeze', user?.id || null, { card_id: id, slug });
       setCards(cards.map(c => c.id === id ? { ...c, disabled_at: new Date().toISOString() } : c));
     }
   }

@@ -5,6 +5,7 @@ import Page2 from '../components/viewer/Page2';
 import Page3 from '../components/viewer/Page3';
 import Page4 from '../components/viewer/Page4';
 import Page5 from '../components/viewer/Page5';
+import AudioBar from '../components/viewer/AudioBar';
 import { DUMMY_CARD, type CardContent } from '../types';
 import { supabase } from '../lib/supabase';
 
@@ -167,6 +168,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
           <div className="max-w-md w-full bg-white/5 p-8 rounded-2xl border border-white/10">
             <h3 className="serif text-2xl text-gold mb-2">Leave a Reply</h3>
             <p className="text-sm text-slate-300 mb-6">Send your reaction or a note back to the sender.</p>
+            <p className="text-xs text-slate-500 mb-4">By replying you agree to our <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a>.</p>
             {replySent ? (
               <p className="text-emerald-400 font-medium">Your reply has been sent with love! ❤️</p>
             ) : (
@@ -199,6 +201,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
           </div>
         </section>
       </div>
+      <AudioBar slug={slug} passcode={passcode} enabled={Boolean(card?.unlocked_addons?.includes('bg_music'))} />
       {/* Report Abuse link for IT Rules compliance */}
       <a
         href="mailto:grievance@example.com?subject=Report%20Abuse%20-%20Letter"
