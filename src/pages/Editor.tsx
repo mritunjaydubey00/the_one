@@ -1,47 +1,223 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase } from '../lib/supabase';
 import { compressImage } from '../lib/compressImage';
 import { uploadImageToR2 } from '../lib/r2Upload';
 import { nanoid } from 'nanoid';
 import { AUDIO_TRACKS } from '../config/audioTracks';
 
+const STEPS = [
+  { id: 1, label: 'Cover', key: 'p1' },
+  { id: 2, label: 'Wish', key: 'p2' },
+  { id: 3, label: 'Memory', key: 'p3' },
+  { id: 4, label: 'Promise', key: 'p4' },
+  { id: 5, label: 'Closing', key: 'p5' },
+  { id: 6, label: 'Extras', key: 'extras' },
+] as const;
+
+const PROMPT_CHIPS: Record<string, string[]> = {
+  p1: ['To my dearest…', 'For the one who…', 'A letter to…'],
+  p2: ['I wish for you…', 'My hope is…', 'May you always…'],
+  p3: ['I remember when…', 'That day we…', 'The moment you…'],
+  p4: ['I promise to…', 'I will always…', 'My vow to you…'],
+  p5: ['Forever yours…', 'With all my love…', 'Until forever…'],
+};
+
+const DRAFT_KEY = 'editor_draft_v1';
+
+type StepId = 1 | 2 | 3 | 4 | 5 | 6;
+
+interface PageData {
+  text: string;
+  photoKey: string | null;
+  photoFile: File | null;
+  photoPreview: string | null;
+}
+
+interface DraftData {
+  title: string;
+  layoutOrder: 'wish_first' | 'memories_first';
+  pages: Record<number, PageData>;
+  enablePasscode: boolean;
+  passcode: string;
+  showPasscode: boolean;
+  enableBgMusic: boolean;
+  selectedTrack: string | null;
+  photoConsentGiven: boolean;
+  passcodeConsentGiven: boolean;
+  musicConsentGiven: boolean;
+  step: StepId;
+  updatedAt: number;
+}
+
+const initialPages: Record<number, PageData> = {
+  1: { text: 'This moment is for you', photoKey: null, photoFile: null, photoPreview: null },
+  2: { text: '', photoKey: null, photoFile: null, photoPreview: null },
+  3: { text: '', photoKey: null, photoFile: null, photoPreview: null },
+  4: { text: '', photoKey: null, photoFile: null, photoPreview: null },
+  5: { text: 'Forever yours', photoKey: null, photoFile: null, photoPreview: null },
+};
+
+function loadDraft(): DraftData | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Convert photoFile from stored blob URLs back to null (can't serialize Files)
+    const pages: Record<number, PageData> = {};
+    for (const [k, v] of Object.entries(parsed.pages || {})) {
+      pages[Number(k)] = { ...v, photoFile: null, photoPreview: v.photoPreview || null };
+    }
+    return { ...parsed, pages, updatedAt: parsed.updatedAt || Date.now() };
+  } catch {
+    return null;
+  }
+}
+
+function saveDraft(draft: DraftData) {
+  try {
+    const toStore = { ...draft, pages: {} as Record<number, PageData> };
+    for (const [k, v] of Object.entries(draft.pages)) {
+      toStore.pages[Number(k)] = { text: v.text, photoKey: v.photoKey, photoPreview: v.photoPreview };
+    }
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(toStore));
+  } catch (e) {
+    console.warn('Draft save failed:', e);
+  }
+}
+
+function clearDraft() {
+  localStorage.removeItem(DRAFT_KEY);
+}
+
 export default function Editor({ onBack }: { onBack: () => void }) {
-  const [title, setTitle] = useState('For You, Always');
-  const [layoutOrder, setLayoutOrder] = useState<'wish_first' | 'memories_first'>('wish_first');
-  const [page1Text, setPage1Text] = useState('This moment is for you');
-  const [wishText, setWishText] = useState('');
-  const [memoryText, setMemoryText] = useState('');
-  const [promiseText, setPromiseText] = useState('');
-  const [closingText, setClosingText] = useState('Forever yours');
-  const [passcode, setPasscode] = useState('');
-  const [enablePasscode, setEnablePasscode] = useState(false);
-  const [enableBgMusic, setEnableBgMusic] = useState(false);
-  const [selectedTrack, setSelectedTrack] = useState<string | null>(null);
-  const [pagePhotos, setPagePhotos] = useState<Record<number, File | null>>({});
-  const [pagePreviews, setPagePreviews] = useState<Record<number, string | null>>({});
+  const [draft, setDraft] = useState<DraftData>(() => loadDraft() || {
+    title: 'For You, Always',
+    layoutOrder: 'wish_first' as const,
+    pages: initialPages,
+    enablePasscode: false,
+    passcode: '',
+    showPasscode: false,
+    enableBgMusic: false,
+    selectedTrack: null,
+    photoConsentGiven: false,
+    passcodeConsentGiven: false,
+    musicConsentGiven: false,
+    step: 1,
+    updatedAt: Date.now(),
+  });
   const [showCheckout, setShowCheckout] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [photoConsentGiven, setPhotoConsentGiven] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [pendingCardId, setPendingCardId] = useState<string | null>(null);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [audioPreview, setAudioPreview] = useState<{ trackId: string; playing: boolean } | null>(null);
+  const saveStatusTimer = useRef<number | null>(null);
+  const textareaRefs = useRef<Record<string, HTMLTextAreaElement | HTMLInputElement | null>>({});
+
+  // Auto-save to localStorage on changes
+  useEffect(() => {
+    if (saveStatus === 'saving' || saveStatus === 'saved') return;
+    setSaveStatus('saving');
+    if (saveStatusTimer.current) clearTimeout(saveStatusTimer.current);
+    saveStatusTimer.current = window.setTimeout(() => {
+      saveDraft({ ...draft, updatedAt: Date.now() });
+      setSaveStatus('saved');
+      saveStatusTimer.current = window.setTimeout(() => setSaveStatus('idle'), 1500);
+    }, 800);
+    return () => { if (saveStatusTimer.current) clearTimeout(saveStatusTimer.current); };
+  }, [draft]);
+
+  function updateDraft(partial: Partial<DraftData>) {
+    setDraft(d => ({ ...d, ...partial, updatedAt: Date.now() }));
+  }
+
+  function updatePage(pageNum: number, partial: Partial<PageData>) {
+    setDraft(d => ({
+      ...d,
+      pages: { ...d.pages, [pageNum]: { ...d.pages[pageNum], ...partial } },
+      updatedAt: Date.now(),
+    }));
+  }
 
   async function handlePhotoSelect(pageIndex: number, e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
     const compressed = await compressImage(file);
-    setPagePhotos((p) => ({ ...p, [pageIndex]: compressed }));
-    setPagePreviews((p) => ({ ...p, [pageIndex]: URL.createObjectURL(compressed) }));
+    const preview = URL.createObjectURL(compressed);
+    updatePage(pageIndex, { photoFile: compressed, photoPreview: preview });
+    // Progressive photo consent
+    if (!draft.photoConsentGiven) {
+      updateDraft({ photoConsentGiven: true });
+    }
   }
 
-  // Mock function — easy to swap for real Razorpay
+  function removePhoto(pageIndex: number) {
+    if (draft.pages[pageIndex].photoPreview) {
+      URL.revokeObjectURL(draft.pages[pageIndex].photoPreview!);
+    }
+    updatePage(pageIndex, { photoFile: null, photoPreview: null, photoKey: null });
+  }
+
+  function insertPrompt(text: string) {
+    const step = STEPS.find(s => s.id === draft.step);
+    if (!step || step.id === 6) return;
+    const key = step.key;
+    const ref = textareaRefs.current[key];
+    if (!ref) return;
+    const start = ref.selectionStart;
+    const end = ref.selectionEnd;
+    const newText = ref.value.slice(0, start) + text + ref.value.slice(end);
+    ref.value = newText;
+    ref.selectionStart = ref.selectionEnd = start + text.length;
+    ref.dispatchEvent(new Event('input', { bubbles: true }));
+    ref.focus();
+  }
+
+  function goToStep(step: StepId) {
+    updateDraft({ step });
+  }
+
+  function nextStep() {
+    if (draft.step < 6) goToStep((draft.step + 1) as StepId);
+  }
+
+  function prevStep() {
+    if (draft.step > 1) goToStep((draft.step - 1) as StepId);
+  }
+
+  async function playAudioPreview(trackId: string) {
+    if (audioPreview?.trackId === trackId && audioPreview.playing) {
+      setAudioPreview({ trackId, playing: false });
+      return;
+    }
+    const track = AUDIO_TRACKS.find(t => t.id === trackId);
+    if (!track) return;
+    const { data } = await supabase.functions.invoke('r2-get-url', { body: { r2Key: track.r2Key } });
+    if (data?.signedUrl) {
+      const audio = new Audio(data.signedUrl);
+      audio.play().catch(() => {});
+      audio.onended = () => setAudioPreview({ trackId, playing: false });
+      setAudioPreview({ trackId, playing: true });
+    }
+  }
+
+  function copyPin() {
+    if (draft.passcode) {
+      navigator.clipboard.writeText(draft.passcode);
+      alert('PIN copied to clipboard!');
+    }
+  }
+
+  // Mock payment
   async function processPayment(cardId: string) {
     console.log('Processing payment for:', cardId);
-    // TODO: Phase 3 - Call Razorpay Edge Function
     const { error } = await supabase
       .from('cards')
       .update({ status: 'paid' })
       .eq('id', cardId);
-
     if (error) throw error;
     alert('Payment successful! Letter is now live.');
+    clearDraft();
     onBack();
   }
 
@@ -74,70 +250,347 @@ export default function Editor({ onBack }: { onBack: () => void }) {
       }
     }
 
-    const shareSlug = nanoid(10);
-
-    // Photo consent: sender must confirm right/consent to upload receiver's photos
-    const hasAnyPhoto = Object.values(pagePhotos).some(Boolean);
-    if (hasAnyPhoto && !photoConsentGiven) {
-      alert('Please confirm photo consent: I confirm I have the right/consent to upload these photos of the receiver.');
+    // Progressive consent checks
+    const hasAnyPhoto = Object.values(draft.pages).some(p => p.photoFile);
+    if (hasAnyPhoto && !draft.photoConsentGiven) {
+      alert('Please confirm photo consent on the Cover step.');
+      setSaving(false);
+      return;
+    }
+    if (draft.enablePasscode && !draft.passcodeConsentGiven) {
+      alert('Please confirm PIN consent on the Extras step.');
+      setSaving(false);
+      return;
+    }
+    if (draft.enableBgMusic && !draft.musicConsentGiven) {
+      alert('Please confirm music consent on the Extras step.');
       setSaving(false);
       return;
     }
 
+    const shareSlug = nanoid(10);
+
     // Upload per-page photos to R2
     const pageKeys: Record<number, string | null> = {};
-    for (const [idx, file] of Object.entries(pagePhotos)) {
+    for (let i = 1; i <= 5; i++) {
+      const file = draft.pages[i].photoFile;
       if (!file) continue;
       try {
-        pageKeys[Number(idx)] = await uploadImageToR2(file, shareSlug);
+        pageKeys[i] = await uploadImageToR2(file, shareSlug);
       } catch (err) {
-        console.error('Image upload failed for page', idx, err);
-        pageKeys[Number(idx)] = null;
+        console.error('Image upload failed for page', i, err);
+        pageKeys[i] = null;
       }
     }
 
     const pagesJson = {
-      p1: { text: page1Text, photoKey: pageKeys[1] || null },
-      p2: { text: wishText, photoKey: pageKeys[2] || null },
-      p3: { text: memoryText, photoKey: pageKeys[3] || null },
-      p4: { text: promiseText, photoKey: pageKeys[4] || null },
-      p5: { text: closingText, photoKey: pageKeys[5] || null },
+      p1: { text: draft.pages[1].text, photoKey: pageKeys[1] || null },
+      p2: { text: draft.pages[2].text, photoKey: pageKeys[2] || null },
+      p3: { text: draft.pages[3].text, photoKey: pageKeys[3] || null },
+      p4: { text: draft.pages[4].text, photoKey: pageKeys[4] || null },
+      p5: { text: draft.pages[5].text, photoKey: pageKeys[5] || null },
     };
 
     const { data: newCard, error } = await supabase.from('cards').insert({
       owner_id: user.id,
       share_slug: shareSlug,
-      title,
-      layout_order: layoutOrder,
+      title: draft.title,
+      layout_order: draft.layoutOrder,
       pages_json: pagesJson,
       status: 'draft',
-      passcode_hash: enablePasscode && passcode.length === 4 ? (await supabase.rpc('hash_passcode', { p_pin: passcode })).data : null,
+      passcode_hash: draft.enablePasscode && draft.passcode.length === 4
+        ? (await supabase.rpc('hash_passcode', { p_pin: draft.passcode })).data
+        : null,
       unlocked_addons: [
-        ...(enablePasscode ? ['passcode_lock'] : []),
-        ...(enableBgMusic && selectedTrack ? ['bg_music'] : []),
+        ...(draft.enablePasscode ? ['passcode_lock'] : []),
+        ...(draft.enableBgMusic && draft.selectedTrack ? ['bg_music'] : []),
       ],
-      music_track_id: enableBgMusic && selectedTrack ? selectedTrack : null,
+      music_track_id: draft.enableBgMusic && draft.selectedTrack ? draft.selectedTrack : null,
     }).select('id').single();
 
     setSaving(false);
     if (error) {
       alert('Failed to save card: ' + error.message);
+      setSaveStatus('error');
     } else {
       if (status === 'paid') {
+        setPendingCardId(newCard.id);
         setShowCheckout(true);
-        // Store current card ID in a ref or state if needed for checkout
-        (window as any)._pendingCardId = newCard.id;
       } else {
+        clearDraft();
         alert('Letter saved as draft!');
         onBack();
       }
     }
   }
 
+  // Render current step
+  function renderStep() {
+    const step = STEPS.find(s => s.id === draft.step)!;
+    const page = draft.pages[step.id as 1|2|3|4|5];
+
+    if (step.id <= 5) {
+      const chips = PROMPT_CHIPS[step.key] || [];
+      return (
+        <div className="space-y-6" key={step.id}>
+          {/* Text + Photo co-located */}
+          <div className="rounded-xl bg-white/5 p-4 border border-white/10">
+            <div className="flex items-center justify-between mb-3">
+              <label className="text-sm font-medium text-slate-300">
+                {step.label} (Page {step.id})
+              </label>
+              <span className="text-xs px-2 py-0.5 bg-gold/20 text-gold rounded-full font-medium">Page {step.id}</span>
+            </div>
+
+            {/* Text input */}
+            <div className="mb-4">
+              <textarea
+                ref={el => { textareaRefs.current[step.key] = el; }}
+                rows={step.id === 1 || step.id === 5 ? 2 : 4}
+                value={page.text}
+                onChange={e => updatePage(step.id as 1|2|3|4|5, { text: e.target.value })}
+                placeholder={step.id === 1 ? 'Cover greeting' : step.id === 5 ? 'Closing line' : 'Write from the heart…'}
+                className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-gold resize-none"
+              />
+              {/* Prompt chips */}
+              {chips.length > 0 && (
+                <div className="flex flex-wrap gap-2 mt-2" role="group" aria-label="Writing prompts">
+                  {chips.map((chip, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => insertPrompt(chip)}
+                      className="px-3 py-1.5 text-xs rounded-full bg-white/10 border border-white/10 text-slate-300 hover:bg-white/20 hover:text-white transition"
+                    >
+                      {chip}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Photo upload */}
+            <div className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-white/20 bg-white/5 overflow-hidden">
+              <input
+                type="file"
+                accept="image/*"
+                onChange={e => handlePhotoSelect(step.id as 1|2|3|4|5, e)}
+                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                disabled={!!page.photoFile}
+              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-slate-400 pointer-events-none">
+                <svg className="w-10 h-10 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span className="text-sm">{page.photoFile ? 'Photo added' : 'Tap to add photo'}</span>
+                <span className="text-xs">4:3 recommended</span>
+              </div>
+              {page.photoPreview && (
+                <>
+                  <img src={page.photoPreview} alt={`Page ${step.id} preview`} className="absolute inset-0 w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(step.id as 1|2|3|4|5)}
+                    className="absolute top-2 right-2 z-10 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition"
+                    aria-label="Remove photo"
+                  >
+                    ✕
+                  </button>
+                </>
+              )}
+            </div>
+
+            {/* Progressive photo consent */}
+            {page.photoFile && !draft.photoConsentGiven && (
+              <div className="mt-3 p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                <label className="flex items-center gap-2 text-sm text-amber-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    onChange={e => updateDraft({ photoConsentGiven: e.target.checked })}
+                    className="h-4 w-4 rounded accent-blood"
+                  />
+                  I confirm I have the right / consent to upload this photo of the receiver
+                </label>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Step 6: Extras (PIN, Music, Layout, Title)
+    return (
+      <div className="space-y-6" key={6}>
+        {/* Title & Layout */}
+        <div className="rounded-xl bg-white/5 p-4 border border-white/10 space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Letter Title</label>
+            <input
+              type="text"
+              value={draft.title}
+              onChange={e => updateDraft({ title: e.target.value })}
+              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-gold"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">Layout Order</label>
+            <div className="flex gap-4">
+              <button
+                type="button"
+                onClick={() => updateDraft({ layoutOrder: 'wish_first' })}
+                className={`flex-1 rounded-xl p-3 border text-sm font-medium transition ${
+                  draft.layoutOrder === 'wish_first' ? 'border-gold bg-gold/10 text-gold' : 'border-white/10 bg-white/5 text-slate-400'
+                }`}
+              >
+                Wish First, then Memories
+              </button>
+              <button
+                type="button"
+                onClick={() => updateDraft({ layoutOrder: 'memories_first' })}
+                className={`flex-1 rounded-xl p-3 border text-sm font-medium transition ${
+                  draft.layoutOrder === 'memories_first' ? 'border-neon bg-neon/10 text-neon' : 'border-white/10 bg-white/5 text-slate-400'
+                }`}
+              >
+                Memories First, then Wish
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* PIN Protection */}
+        <div className="rounded-xl bg-white/5 p-4 border border-white/10">
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-sm font-medium text-slate-300">Protect with 4-Digit PIN</label>
+            <input
+              type="checkbox"
+              checked={draft.enablePasscode}
+              onChange={e => {
+                updateDraft({ enablePasscode: e.target.checked });
+                if (e.target.checked && !draft.passcodeConsentGiven) {
+                  // consent will be asked below
+                }
+              }}
+              className="h-4 w-4 rounded accent-blood"
+            />
+          </div>
+          {draft.enablePasscode && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3">
+                <input
+                  type={draft.showPasscode ? 'text' : 'password'}
+                  maxLength={4}
+                  value={draft.passcode}
+                  onChange={e => updateDraft({ passcode: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                  placeholder="Enter 4-digit PIN"
+                  className="flex-1 rounded-xl bg-white/5 border border-white/10 px-4 py-2 text-sm text-white tracking-widest font-mono"
+                  inputMode="numeric"
+                  pattern="\d{4}"
+                />
+                <button
+                  type="button"
+                  onClick={() => updateDraft({ showPasscode: !draft.showPasscode })}
+                  className="px-3 py-2 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white transition text-sm"
+                >
+                  {draft.showPasscode ? 'Hide' : 'Show'}
+                </button>
+                {draft.passcode.length === 4 && (
+                  <button
+                    type="button"
+                    onClick={copyPin}
+                    className="px-3 py-2 rounded-lg bg-gold/10 text-gold hover:bg-gold/20 transition text-sm font-medium"
+                  >
+                    Copy PIN
+                  </button>
+                )}
+              </div>
+              {!draft.passcodeConsentGiven && (
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                  <label className="flex items-center gap-2 text-sm text-amber-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      onChange={e => updateDraft({ passcodeConsentGiven: e.target.checked })}
+                      className="h-4 w-4 rounded accent-blood"
+                    />
+                    I confirm the receiver knows this PIN (or I'll share it separately)
+                  </label>
+                </div>
+              )}
+              {draft.passcode.length > 0 && draft.passcode.length < 4 && (
+                <p className="text-xs text-rose-400">PIN must be exactly 4 digits</p>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Background Music */}
+        <div className="rounded-xl bg-white/5 p-4 border border-white/10">
+          <div className="flex items-center justify-between mb-3">
+            <label className="text-sm font-medium text-slate-300">Add Background Music</label>
+            <input
+              type="checkbox"
+              checked={draft.enableBgMusic}
+              onChange={e => updateDraft({ enableBgMusic: e.target.checked })}
+              className="h-4 w-4 rounded accent-blood"
+            />
+          </div>
+          {draft.enableBgMusic && (
+            <div className="space-y-3">
+              <p className="text-xs text-slate-400 mb-1">Choose one licensed romantic instrumental loop:</p>
+              <div className="flex flex-wrap gap-3">
+                {AUDIO_TRACKS.map((t) => (
+                  <div key={t.id} className="друflex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateDraft({ selectedTrack: t.id })}
+                      className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl border text-xs font-medium transition ${
+                        draft.selectedTrack === t.id
+                          ? 'border-gold bg-gold/10 text-gold'
+                          : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {t.label}
+                      <span className="text-[10px] text-slate-400">{t.mood}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => playAudioPreview(t.id)}
+                      className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-gold transition"
+                      aria-label={`Preview ${t.label}`}
+                    >
+                      {audioPreview?.trackId === t.id && audioPreview.playing ? '⏸' : '▶'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {!draft.selectedTrack && (
+                <p className="text-xs text-rose-400">Please select a track.</p>
+              )}
+              {!draft.musicConsentGiven && (
+                <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
+                  <label className="flex items-center gap-2 text-sm text-amber-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      onChange={e => updateDraft({ musicConsentGiven: e.target.checked })}
+                      className="h-4 w-4 rounded accent-blood"
+                    />
+                    I confirm this music is for personal, non-commercial gifting only
+                  </label>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Progress bar
+  const progress = (draft.step / STEPS.length) * 100;
+
   return (
-    <div className="min-h-dvh bg-deep px-6 py-12 text-slate-100">
+    <div className="min-h-dvh bg-deep px-6 py-8 text-slate-100">
       {/* Checkout Drawer */}
-      {showCheckout && (
+      {showCheckout && pendingCardId && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl p-6 shadow-2xl">
             <h2 className="text-xl font-display text-gold mb-4">Complete your letter</h2>
@@ -156,13 +609,14 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               </p>
             </div>
             <button
-              onClick={() => processPayment((window as any)._pendingCardId)}
-              className="w-full rounded-full bg-blood py-3 font-semibold text-white hover:bg-blood-dark"
+              onClick={() => processPayment(pendingCardId)}
+              disabled={saving}
+              className="w-full rounded-full bg-blood py-3 font-semibold text-white hover:bg-blood-dark disabled:opacity-50"
             >
-              Pay ₹149 with UPI
+              {saving ? 'Processing...' : 'Pay ₹149 with UPI'}
             </button>
             <button
-              onClick={() => { setShowCheckout(false); onBack(); }}
+              onClick={() => { setShowCheckout(false); setPendingCardId(null); onBack(); }}
               className="w-full mt-3 text-slate-400 text-sm"
             >
               Maybe later
@@ -171,247 +625,126 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         </div>
       )}
 
+      {/* Preview Modal */}
+      {previewOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setPreviewOpen(false)}>
+          <div className="w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between p-4 border-b border-white/10">
+              <h3 className="font-display text-gold">Preview Your Letter</h3>
+              <button onClick={() => setPreviewOpen(false)} className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-white transition">✕</button>
+            </div>
+            <div className="p-4 max-h-[60vh] overflow-y-auto">
+              <p className="text-sm text-slate-400 mb-3 text-center">Preview shows how the recipient will see your letter</p>
+              <div className="space-y-4">
+                {STEPS.slice(0, 5).map((s) => {
+                  const p = draft.pages[s.id as 1|2|3|4|5];
+                  return (
+                    <div key={s.id} className="rounded-xl bg-white/5 p-4 border border-white/10">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs text-gold font-medium">Page {s.id} — {s.label}</span>
+                        {p.photoPreview && <span className="text-xs text-green-400">📷 Photo attached</span>}
+                      </div>
+                      <p className="text-slate-300 whitespace-pre-wrap">{p.text || <span className="text-slate-500 italic">(empty)</span>}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="mx-auto max-w-2xl">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-8">
-          <h1 className="serif text-2xl text-gold">Guided Letter Editor</h1>
-          <button type="button" onClick={onBack} className="text-sm text-slate-400 hover:text-white">
-            Cancel
+        {/* Header + Progress */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h1 className="serif text-2xl text-gold">Guided Letter Editor</h1>
+            <button type="button" onClick={onBack} className="text-sm text-slate-400 hover:text-white">Cancel</button>
+          </div>
+          {/* Progress bar */}
+          <div className="relative h-2 bg-white/10 rounded-full overflow-hidden mb-2">
+            <div
+              className="h-full bg-gold rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+          <div className="flex justify-between text-xs text-slate-500">
+            {STEPS.map((s, i) => (
+              <span
+                key={s.id}
+                className={`font-medium transition-colors ${
+                  draft.step === s.id ? 'text-gold' : draft.step > s.id ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
+                {s.label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Auto-save indicator */}
+        <div className="mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs">
+            <span className={`w-2 h-2 rounded-full transition-colors ${
+              saveStatus === 'saving' ? 'bg-amber-400 animate-pulse' :
+              saveStatus === 'saved' ? 'bg-green-400' :
+              'bg-slate-600'
+            }`} />
+            <span className="text-slate-400">
+              {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved locally' : 'Ready'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewOpen(true)}
+            className="px-3 py-1.5 text-xs rounded-full bg-white/10 border border-white/10 text-slate-300 hover:bg-white/20 hover:text-white transition"
+          >
+            Preview Card
           </button>
         </div>
 
-        <div className="space-y-6">
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Letter Title</label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-gold"
-            />
-          </div>
+        {/* Step content */}
+        <div className="space-y-6">{renderStep()}</div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Layout Order</label>
-            <div className="flex gap-4">
-              <button
-                type="button"
-                onClick={() => setLayoutOrder('wish_first')}
-                className={`flex-1 rounded-xl p-3 border text-sm font-medium transition ${
-                  layoutOrder === 'wish_first' ? 'border-gold bg-gold/10 text-gold' : 'border-white/10 bg-white/5 text-slate-400'
-                }`}
-              >
-                Wish First, then Memories
-              </button>
-              <button
-                type="button"
-                onClick={() => setLayoutOrder('memories_first')}
-                className={`flex-1 rounded-xl p-3 border text-sm font-medium transition ${
-                  layoutOrder === 'memories_first' ? 'border-neon bg-neon/10 text-neon' : 'border-white/10 bg-white/5 text-slate-400'
-                }`}
-              >
-                Memories First, then Wish
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Cover Greeting (Page 1)</label>
-            <input
-              type="text"
-              value={page1Text}
-              onChange={(e) => setPage1Text(e.target.value)}
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">The Wish (Page 2)</label>
-            <textarea
-              rows={3}
-              value={wishText}
-              onChange={(e) => setWishText(e.target.value)}
-              placeholder="What do you wish for them?"
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">The Memory (Page 3)</label>
-            <textarea
-              rows={3}
-              value={memoryText}
-              onChange={(e) => setMemoryText(e.target.value)}
-              placeholder="Share a quiet or joyful memory..."
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">The Promise (Page 4)</label>
-            <textarea
-              rows={3}
-              value={promiseText}
-              onChange={(e) => setPromiseText(e.target.value)}
-              placeholder="Your promise..."
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Closing (Page 5)</label>
-            <input
-              type="text"
-              value={closingText}
-              onChange={(e) => setClosingText(e.target.value)}
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white"
-            />
-          </div>
-
-          <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-slate-300">Photo Consent</label>
-              <input
-                type="checkbox"
-                checked={photoConsentGiven}
-                onChange={(e) => setPhotoConsentGiven(e.target.checked)}
-                className="h-4 w-4 rounded accent-blood"
-              />
-            </div>
-            <p className="text-xs text-slate-400">
-              I confirm I have the right / consent to upload these photos of the receiver.
-            </p>
-          </div>
-
-          {[1, 2, 3, 4, 5].map((n) => (
-            <div key={n} className="relative">
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-slate-300">Photo for Page {n} (optional)</label>
-                <span className="text-xs px-2 py-0.5 bg-gold/20 text-gold rounded-full font-medium">Page {n}</span>
-              </div>
-              <div className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-white/20 bg-white/5 overflow-hidden">
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handlePhotoSelect(n, e)}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                />
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-slate-400 pointer-events-none">
-                  <svg className="w-10 h-10 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  <span className="text-sm">Tap to upload</span>
-                  <span className="text-xs">4:3 aspect ratio recommended</span>
-                </div>
-                {pagePreviews[n] && (
-                  <>
-                    <img
-                      src={pagePreviews[n]!}
-                      alt={`Page ${n} preview`}
-                      className="absolute inset-0 w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2 right-2 z-10">
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-green-500 text-white text-xs font-bold">✓</span>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
-
-          <div className="rounded-xl bg-white/5 p-4 border border-white/10">
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-slate-300">Protect with 4-Digit PIN</label>
-              <input
-                type="checkbox"
-                checked={enablePasscode}
-                onChange={(e) => setEnablePasscode(e.target.checked)}
-                className="h-4 w-4 rounded accent-blood"
-              />
-            </div>
-            {enablePasscode && (
-              <input
-                type="password"
-                maxLength={4}
-                value={passcode}
-                onChange={(e) => setPasscode(e.target.value)}
-                placeholder="Enter 4-digit PIN"
-                className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2 text-sm text-white tracking-widest"
-              />
-            )}
-          </div>
-
-          <div className="rounded-xl bg-white/5 p-4 border border-white/10 mt-4">
-            <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-slate-300">Add Background Music</label>
-              <input
-                type="checkbox"
-                checked={enableBgMusic}
-                onChange={(e) => setEnableBgMusic(e.target.checked)}
-                className="h-4 w-4 rounded accent-blood"
-              />
-            </div>
-            {enableBgMusic && (
-              <div className="space-y-3">
-                <p className="text-xs text-slate-400 mb-1">Choose one licensed romantic instrumental loop:</p>
-                <div className="flex flex-wrap gap-3">
-                  {AUDIO_TRACKS.map((t) => (
-                    <div key={t.id} className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTrack(t.id)}
-                        className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl border text-xs text-sm font-medium transition ${
-                          selectedTrack === t.id
-                            ? 'border-gold bg-gold/10 text-gold'
-                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {t.label}
-                        <span className="text-[10px] text-slate-400">{t.mood}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const { data } = await supabase.functions.invoke('r2-get-url', {
-                            body: { r2Key: t.r2Key },
-                          });
-                          if (data?.signedUrl) {
-                            const audio = new Audio(data.signedUrl);
-                            audio.play().catch(() => {});
-                          }
-                        }}
-                        className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-gold transition"
-                        aria-label={`Preview ${t.label}`}
-                      >
-                        ▶
-                      </button>
-                    </div>
-                  ))}
-                </div>
-                {!selectedTrack && (
-                  <p className="text-xs text-rose-400">Please select a track.</p>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className="flex gap-4 pt-4">
+        {/* Navigation */}
+        <div className="flex gap-4 pt-6 border-t border-white/10">
+          {draft.step > 1 && (
             <button
               type="button"
-              disabled={saving}
-              onClick={() => handleSave('draft')}
+              onClick={prevStep}
               className="flex-1 rounded-full bg-white/10 py-3 font-semibold text-white transition hover:bg-white/20"
             >
-              Save as Draft
+              ← Back
             </button>
+          )}
+          {draft.step < 6 ? (
             <button
               type="button"
-              disabled={saving}
-              onClick={() => handleSave('paid')}
+              onClick={nextStep}
               className="flex-1 rounded-full bg-blood py-3 font-semibold text-white transition hover:bg-blood-dark"
             >
-              {saving ? 'Saving...' : 'Save & Continue to Checkout'}
+              Continue →
             </button>
-          </div>
+          ) : (
+            <div className="flex gap-4 w-full">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave('draft')}
+                className="flex-1 rounded-full bg-white/10 py-3 font-semibold text-white transition hover:bg-white/20"
+              >
+                Save as Draft
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => handleSave('paid')}
+                className="flex-1 rounded-full bg-blood py-3 font-semibold text-white transition hover:bg-blood-dark"
+              >
+                {saving ? 'Saving…' : 'Save & Continue to Checkout'}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
