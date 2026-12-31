@@ -9,7 +9,7 @@ export default function LegalLayout({ title, children }: { title: string; childr
         <div className="prose prose-invert prose-sm max-w-none space-y-4 text-slate-300 leading-relaxed">
           {children}
         </div>
-        <footer className="mt-12 pt-6 border-t border-white/10 text-xs text-slate-500">
+        <footer className="mt-12 pt-6 border-t border-white/10 text-xs text-slate-400">
           The One · Operated by [Your Full Legal Name], [Principal City, State, PIN, India] ·
           Customer Care: support@yourdomain.in · Grievance Officer: grievance@yourdomain.in
         </footer>

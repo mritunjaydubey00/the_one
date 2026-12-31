@@ -3,7 +3,7 @@ import R2Image from './R2Image';
 
 export default function Page1({ content, animate = false, slug, passcode }: { content: PageContent; animate?: boolean; slug?: string; passcode?: string }) {
   return (
-    <section className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-deep px-6 py-16 text-center">
+    <section className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-deep px-6 py-16 text-center safe-bottom">
       <div className="script text-7xl text-gold animate-pulse">{content.text}</div>
       <R2Image
         photoKey={content.photoKey}

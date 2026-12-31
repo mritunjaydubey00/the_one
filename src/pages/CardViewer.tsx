@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import SealedCountdown from '../components/viewer/SealedCountdown';
 import Page1 from '../components/viewer/Page1';
 import Page2 from '../components/viewer/Page2';
@@ -20,6 +20,8 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   const [replyReaction, setReplyReaction] = useState('❤️');
   const [replyNote, setReplyNote] = useState('');
   const [replySent, setReplySent] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null, null]);
 
   async function fetchCard(enteredPasscode?: string) {
     if (!slug) {
@@ -43,7 +45,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
       } else if (data.status === 'locked') {
         setCard({ locked: true, unlock_at: data.unlock_at, title: data.title });
       } else if (data.status === 'expired') {
-        setErrorMsg('This letter has expired.');
+        setErrorMsg('This letter is closed.');
       } else if (data.status === 'disabled' || data.status === 'not_found') {
         setErrorMsg(data.reason || 'This letter is unavailable.');
       }
@@ -54,6 +56,27 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   useEffect(() => {
     fetchCard();
   }, [slug]);
+
+  // Track current page based on scroll position
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const index = pageRefs.current.indexOf(entry.target as HTMLDivElement);
+            if (index >= 0) setCurrentPage(index + 1);
+          }
+        });
+      },
+      { rootMargin: '-50% 0px -50% 0px', threshold: 0 }
+    );
+
+    pageRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
 
   async function handlePasscodeSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -108,16 +131,21 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
       <div className="flex min-h-dvh flex-col items-center justify-center bg-deep px-6 text-center">
         <form onSubmit={handlePasscodeSubmit} className="max-w-sm w-full bg-white/5 p-8 rounded-2xl border border-white/10">
           <h2 className="serif text-2xl text-gold mb-2">Protected Letter</h2>
-          <p className="text-sm text-slate-300 mb-6">Enter the 4-digit passcode to open this letter.</p>
+          <p className="text-sm text-slate-300 mb-6">Enter the 4-digit PIN to open this letter.</p>
           <input
             type="password"
+            inputMode="numeric"
+            pattern="\d{4}"
             maxLength={4}
             required
             value={passcode}
             onChange={(e) => setPasscode(e.target.value)}
             placeholder="••••"
-            className="w-full text-center tracking-widest text-2xl rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-white mb-4 focus:outline-none focus:border-gold"
+            autoComplete="one-time-code"
+            className="w-full text-center tracking-widest text-2xl rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-white mb-2 focus:outline-none focus:border-gold"
+            aria-label="Enter 4-digit PIN"
           />
+          <p className="text-xs text-slate-400 mb-4 text-center">Enter the 4-digit PIN</p>
           <button type="submit" className="w-full rounded-full bg-blood py-3 font-semibold text-white hover:bg-blood-dark">
             Unlock Letter
           </button>
@@ -160,7 +188,11 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
       <div className="relative z-10">
         {pagesArray.map((p, i) => {
           const Comp = PAGES[(i + 1) as 1 | 2 | 3 | 4 | 5];
-          return <Comp key={i} content={p} slug={slug} passcode={passcode} />;
+          return (
+            <div key={i} ref={(el) => { pageRefs.current[i] = el; }}>
+              <Comp content={p} slug={slug} passcode={passcode} />
+            </div>
+          );
         })}
 
         {/* Receiver Reply Section */}
@@ -168,7 +200,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
           <div className="max-w-md w-full bg-white/5 p-8 rounded-2xl border border-white/10">
             <h3 className="serif text-2xl text-gold mb-2">Leave a Reply</h3>
             <p className="text-sm text-slate-300 mb-6">Send your reaction or a note back to the sender.</p>
-            <p className="text-xs text-slate-500 mb-4">By replying you agree to our <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a>.</p>
+            <p className="text-xs text-slate-400 mb-4">By replying you agree to our <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a>.</p>
             {replySent ? (
               <p className="text-emerald-400 font-medium">Your reply has been sent with love! ❤️</p>
             ) : (
@@ -200,6 +232,17 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
             )}
           </div>
         </section>
+      </div>
+      {/* Page progress indicator */}
+      <div className="fixed bottom-16 left-1/2 -translate-x-1/2 flex gap-1 z-20 safe-bottom">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span
+            key={n}
+            className={`w-2 h-2 rounded-full transition-colors ${
+              n === currentPage ? 'bg-gold' : 'bg-white/30'
+            }`}
+          />
+        ))}
       </div>
       <AudioBar slug={slug} passcode={passcode} enabled={Boolean(card?.unlocked_addons?.includes('bg_music'))} defaultTrackId={card?.music_track_id || null} />
       {/* Report Abuse link for IT Rules compliance */}

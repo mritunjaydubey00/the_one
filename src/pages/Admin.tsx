@@ -4,16 +4,36 @@ import { supabase } from '../lib/supabase';
 export default function Admin() {
   const [cards, setCards] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [authorized, setAuthorized] = useState(false);
   const [mfaVerified, setMfaVerified] = useState(false);
 
   useEffect(() => {
-    async function load() {
-      const { data } = await supabase.from('cards').select('id, share_slug, title, status, legal_hold, disabled_at, created_at').order('created_at', { ascending: false }).limit(50);
-      if (data) setCards(data);
-      setLoading(false);
+    async function checkAuth() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        window.location.href = '/';
+        return;
+      }
+      const { data: profile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+      if (!profile || profile.role !== 'admin') {
+        window.location.href = '/dashboard';
+        return;
+      }
+      setAuthorized(true);
+      await loadCards();
     }
-    load();
+    checkAuth();
   }, []);
+
+  async function loadCards() {
+    const { data } = await supabase
+      .from('cards')
+      .select('id, share_slug, title, status, legal_hold, disabled_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (data) setCards(data);
+    setLoading(false);
+  }
 
   async function logSecurityEvent(eventType: string, actorId: string | null, details: any) {
     await supabase.from('security_logs').insert({ event_type: eventType, actor_id: actorId, details, ip_address: null });
@@ -27,6 +47,21 @@ export default function Admin() {
         alert('Admin PIN required to freeze.');
         return;
       }
+      // Verify the admin PIN matches the user's stored PIN (in a real app, use proper MFA)
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: profile } = await supabase.from('profiles').select('admin_pin_hash').eq('id', user.id).single();
+      if (!profile || !profile.admin_pin_hash) {
+        alert('Admin PIN not configured. Contact system administrator.');
+        return;
+      }
+      // In production, use proper bcrypt verification via RPC
+      const { data: valid } = await supabase.rpc('verify_admin_pin', { p_user_id: user.id, p_pin: pin });
+      if (!valid) {
+        await logSecurityEvent('admin_mfa_failed', user.id, { card_id: id, slug });
+        alert('Invalid admin PIN.');
+        return;
+      }
       setMfaVerified(true);
     }
 
@@ -35,10 +70,14 @@ export default function Admin() {
       const { data: { user } } = await supabase.auth.getUser();
       await logSecurityEvent('admin_freeze', user?.id || null, { card_id: id, slug });
       setCards(cards.map(c => c.id === id ? { ...c, disabled_at: new Date().toISOString() } : c));
+      setMfaVerified(false); // Reset MFA for next action
     }
   }
 
-  if (loading) return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300">Loading admin…</div>;
+  if (!authorized) {
+    if (loading) return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300">Verifying access…</div>;
+    return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300">Access denied. Admins only.</div>;
+  }
 
   return (
     <div className="min-h-dvh bg-deep px-6 py-12 text-slate-100">

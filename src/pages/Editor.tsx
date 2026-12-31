@@ -141,16 +141,29 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl p-6 shadow-2xl">
             <h2 className="text-xl font-display text-gold mb-4">Complete your letter</h2>
-            <p className="text-slate-300 text-sm mb-6">Unlock your letter for sharing with a one-time contribution.</p>
+            <div className="space-y-3 p-4 bg-slate-900/50 rounded-lg border border-slate-700 mb-4">
+              <div className="flex justify-between text-sm">
+                <span className="text-slate-300">Letter (5 pages, photos, music)</span>
+                <span className="text-white">₹149</span>
+              </div>
+              <div className="flex justify-between text-sm text-slate-400">
+                <span>Expires in 30 days</span>
+                <span>No auto-renewal</span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Refunds within 7 days if letter not opened. See{' '}
+                <a href="/refunds" className="underline text-gold">Refund Policy</a>.
+              </p>
+            </div>
             <button
               onClick={() => processPayment((window as any)._pendingCardId)}
               className="w-full rounded-full bg-blood py-3 font-semibold text-white hover:bg-blood-dark"
             >
-              Pay ₹149 (Mock)
+              Pay ₹149 with UPI
             </button>
             <button
               onClick={() => { setShowCheckout(false); onBack(); }}
-              className="w-full mt-3 text-slate-500 text-sm"
+              className="w-full mt-3 text-slate-400 text-sm"
             >
               Maybe later
             </button>
@@ -270,23 +283,44 @@ export default function Editor({ onBack }: { onBack: () => void }) {
           </div>
 
           {[1, 2, 3, 4, 5].map((n) => (
-            <div key={n}>
-              <label className="block text-sm font-medium text-slate-300 mb-2">Photo for Page {n} (optional)</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => handlePhotoSelect(n, e)}
-                className="w-full text-sm text-slate-400 file:mr-4 file:rounded-xl file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-white/20"
-              />
-              {pagePreviews[n] && (
-                <img src={pagePreviews[n]!} alt={`Page ${n} preview`} className="mt-4 h-24 w-24 rounded-xl object-cover border border-white/20" />
-              )}
+            <div key={n} className="relative">
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-sm font-medium text-slate-300">Photo for Page {n} (optional)</label>
+                <span className="text-xs px-2 py-0.5 bg-gold/20 text-gold rounded-full font-medium">Page {n}</span>
+              </div>
+              <div className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-white/20 bg-white/5 overflow-hidden">
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => handlePhotoSelect(n, e)}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                />
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-slate-400 pointer-events-none">
+                  <svg className="w-10 h-10 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span className="text-sm">Tap to upload</span>
+                  <span className="text-xs">4:3 aspect ratio recommended</span>
+                </div>
+                {pagePreviews[n] && (
+                  <>
+                    <img
+                      src={pagePreviews[n]!}
+                      alt={`Page ${n} preview`}
+                      className="absolute inset-0 w-full h-full object-cover"
+                    />
+                    <div className="absolute top-2 right-2 z-10">
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-green-500 text-white text-xs font-bold">✓</span>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           ))}
 
           <div className="rounded-xl bg-white/5 p-4 border border-white/10">
             <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-slate-300">Protect with 4-Digit Passcode</label>
+              <label className="text-sm font-medium text-slate-300">Protect with 4-Digit PIN</label>
               <input
                 type="checkbox"
                 checked={enablePasscode}
@@ -321,19 +355,36 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 <p className="text-xs text-slate-400 mb-1">Choose one licensed romantic instrumental loop:</p>
                 <div className="flex flex-wrap gap-3">
                   {AUDIO_TRACKS.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setSelectedTrack(t.id)}
-                      className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl border text-xs text-sm font-medium transition ${
-                        selectedTrack === t.id
-                          ? 'border-gold bg-gold/10 text-gold'
-                          : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
-                      }`}
-                    >
-                      {t.label}
-                      <span className="text-[10px] text-slate-500">{t.mood}</span>
-                    </button>
+                    <div key={t.id} className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTrack(t.id)}
+                        className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl border text-xs text-sm font-medium transition ${
+                          selectedTrack === t.id
+                            ? 'border-gold bg-gold/10 text-gold'
+                            : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {t.label}
+                        <span className="text-[10px] text-slate-400">{t.mood}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const { data } = await supabase.functions.invoke('r2-get-url', {
+                            body: { r2Key: t.r2Key },
+                          });
+                          if (data?.signedUrl) {
+                            const audio = new Audio(data.signedUrl);
+                            audio.play().catch(() => {});
+                          }
+                        }}
+                        className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-gold transition"
+                        aria-label={`Preview ${t.label}`}
+                      >
+                        ▶
+                      </button>
+                    </div>
                   ))}
                 </div>
                 {!selectedTrack && (

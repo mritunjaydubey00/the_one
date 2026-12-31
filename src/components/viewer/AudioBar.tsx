@@ -5,10 +5,12 @@ import { supabase } from '../../lib/supabase';
 export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { slug?: string; passcode?: string; enabled?: boolean; defaultTrackId?: string | null }) {
   const [trackId, setTrackId] = useState<string | null>(defaultTrackId || null);
   const [playing, setPlaying] = useState(false);
+  const [primed, setPrimed] = useState(false);
 
   // Re-sync trackId when the passed-in defaultTrackId changes (card loads async)
   useEffect(() => {
     setTrackId(defaultTrackId || null);
+    setPrimed(false);
   }, [defaultTrackId]);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -38,13 +40,37 @@ export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { 
     }
   }, [audioUrl]);
 
+  const handlePlay = async () => {
+    if (!trackId) return;
+    if (playing) {
+      audioRef.current?.pause();
+      setPlaying(false);
+    } else {
+      if (!primed) {
+        try {
+          await audioRef.current?.play();
+          setPrimed(true);
+        } catch (e) {
+          console.log('Audio play blocked, waiting for user gesture');
+        }
+      } else {
+        audioRef.current?.play().catch(() => {});
+      }
+      setPlaying(true);
+    }
+  };
+
   if (!enabled) return null;
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full bg-black/60 backdrop-blur px-4 py-2 border border-white/10">
       <select
         value={trackId || ''}
-        onChange={(e) => setTrackId(e.target.value || null)}
+        onChange={(e) => {
+          setTrackId(e.target.value || null);
+          setPrimed(false);
+          setPlaying(false);
+        }}
         className="bg-transparent text-sm text-slate-300 outline-none"
       >
         <option value="">Choose music</option>
@@ -53,20 +79,11 @@ export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { 
         ))}
       </select>
       <button
-        onClick={() => {
-          if (!trackId) return;
-          if (playing) {
-            audioRef.current?.pause();
-            setPlaying(false);
-          } else {
-            setPlaying(true);
-            if (audioUrl) audioRef.current?.play().catch(() => {});
-          }
-        }}
-        className="text-gold hover:text-white transition"
-        aria-label={playing ? 'Pause' : 'Play'}
+        onClick={handlePlay}
+        className="text-gold hover:text-white transition min-w-[60px] text-center"
+        aria-label={playing ? 'Pause' : primed ? 'Play' : 'Tap to play'}
       >
-        {playing ? '⏸' : '▶'}
+        {primed ? (playing ? '⏸' : '▶') : '🔊 Tap to play'}
       </button>
       <audio ref={audioRef} loop />
     </div>
