@@ -107,7 +107,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300">
+      <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">
         Opening sealed letter…
       </div>
     );
@@ -115,7 +115,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
 
   if (errorMsg) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-deep px-6 text-center text-slate-300">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-deep px-6 text-center text-slate-300 safe-bottom">
         <h1 className="serif text-2xl text-gold mb-2">Unavailable</h1>
         <p className="text-sm text-slate-400 mb-6">{errorMsg}</p>
         <button onClick={onBack} className="rounded-full bg-white/10 px-6 py-2 text-sm text-white">
@@ -128,7 +128,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   // Passcode prompt screen
   if (passcodeRequired) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-deep px-6 text-center">
+      <div className="flex min-h-dvh flex-col items-center justify-center bg-deep px-6 text-center safe-bottom">
         <form onSubmit={handlePasscodeSubmit} className="max-w-sm w-full bg-white/5 p-8 rounded-2xl border border-white/10">
           <h2 className="serif text-2xl text-gold mb-2">Protected Letter</h2>
           <p className="text-sm text-slate-300 mb-6">Enter the 4-digit PIN to open this letter.</p>
@@ -157,7 +157,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   // If viewing via slug and card is locked
   if (card?.locked) {
     return (
-      <div className="relative min-h-dvh bg-deep">
+      <div className="relative min-h-dvh bg-deep safe-bottom">
         <SealedCountdown unlockAt={card.unlock_at} />
         <button onClick={onBack} className="fixed right-4 top-4 z-20 rounded-full bg-white/10 px-3 py-1 text-sm text-white">
           Back
@@ -184,7 +184,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   ];
 
   return (
-    <div className="relative min-h-dvh bg-deep">
+    <div className="relative min-h-dvh bg-deep safe-bottom">
       <div className="relative z-10">
         {pagesArray.map((p, i) => {
           const Comp = PAGES[(i + 1) as 1 | 2 | 3 | 4 | 5];

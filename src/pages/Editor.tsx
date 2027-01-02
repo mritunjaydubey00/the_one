@@ -318,7 +318,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         setShowCheckout(true);
       } else {
         clearDraft();
-        alert('Letter saved as draft!');
+        alert('Letter saved as unfinished!');
         onBack();
       }
     }
@@ -588,7 +588,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   const progress = (draft.step / STEPS.length) * 100;
 
   return (
-    <div className="min-h-dvh bg-deep px-6 py-8 text-slate-100">
+    <div className="min-h-dvh bg-deep px-6 py-8 text-slate-100 safe-bottom">
       {/* Checkout Drawer */}
       {showCheckout && pendingCardId && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
@@ -733,7 +733,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 onClick={() => handleSave('draft')}
                 className="flex-1 rounded-full bg-white/10 py-3 font-semibold text-white transition hover:bg-white/20"
               >
-                Save as Draft
+                Save as Unfinished
               </button>
               <button
                 type="button"

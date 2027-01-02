@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 
 export default function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="min-h-dvh bg-deep px-6 py-12 text-slate-200">
+    <main className="min-h-dvh bg-deep px-6 py-12 text-slate-200 safe-bottom">
       <div className="max-w-2xl mx-auto">
         <a href="/" className="text-gold text-sm hover:underline">← Back to The One</a>
         <h1 className="serif text-3xl text-gold mt-6 mb-6">{title}</h1>

@@ -40,7 +40,7 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
   }
 
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-deep px-6 text-center">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-deep px-6 text-center safe-bottom">
       <p className="script text-gold" style={{ fontSize: 'clamp(2.5rem, 1.5rem + 8vw, 4.5rem)' }}>The One</p>
       <h1 className="serif text-3xl leading-tight text-white">
         Someone made a letter just for you

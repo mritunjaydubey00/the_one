@@ -11,7 +11,7 @@ export default function Page1({ content, animate = false, slug, passcode }: { co
         passcode={passcode}
         className="mt-4 rounded-2xl object-cover max-h-72 w-full max-w-sm border border-white/20 shadow-lg"
       />
-      <p className="max-w-lg font-display text-lg leading-relaxed text-slate-300">
+      <p className="max-w-lg font-display text-lg leading-relaxed text-slate-200">
         {content.caption}
       </p>
     </section>

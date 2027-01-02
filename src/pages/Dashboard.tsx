@@ -66,6 +66,26 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (deleteCardId) {
+      const dialog = document.getElementById('deleteCardModal') as HTMLDialogElement;
+      dialog?.showModal();
+    } else {
+      const dialog = document.getElementById('deleteCardModal') as HTMLDialogElement;
+      dialog?.close();
+    }
+  }, [deleteCardId]);
+
+  useEffect(() => {
+    if (deleteAccountConfirm) {
+      const dialog = document.getElementById('deleteAccountModal') as HTMLDialogElement;
+      dialog?.showModal();
+    } else {
+      const dialog = document.getElementById('deleteAccountModal') as HTMLDialogElement;
+      dialog?.close();
+    }
+  }, [deleteAccountConfirm]);
+
   async function handleSignOut() {
     await supabase.auth.signOut();
     window.location.reload();
@@ -101,14 +121,14 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300">
+      <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">
         Loading your letters…
       </div>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-deep px-6 py-12 text-slate-100">
+    <div className="min-h-dvh bg-deep px-6 py-12 text-slate-100 safe-bottom">
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-6 mb-8">
           <div>
@@ -252,37 +272,33 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
       )}
 
       {deleteCardId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setDeleteCardId(null)}>
-          <div className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClick={e => e.stopPropagation()}>
-            <h3 className="font-display text-lg text-gold mb-4">Delete Letter?</h3>
-            <p className="text-slate-300 mb-6">This will permanently delete the letter and all its media. This cannot be undone.</p>
-            <div className="flex gap-3 justify-end">
-              <button type="button" onClick={() => setDeleteCardId(null)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
-                Cancel
-              </button>
-              <button type="button" onClick={confirmDeleteCard} className="rounded-lg bg-rose-500/20 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/40">
-                Delete Permanently
-              </button>
-            </div>
+        <dialog id="deleteCardModal" className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClose={() => setDeleteCardId(null)}>
+          <h3 className="font-display text-lg text-gold mb-4">Delete Letter?</h3>
+          <p className="text-slate-300 mb-6">This will permanently delete the letter and all its media. This cannot be undone.</p>
+          <div className="flex gap-3 justify-end">
+            <button type="button" onClick={() => setDeleteCardId(null)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
+              Cancel
+            </button>
+            <button type="button" onClick={confirmDeleteCard} className="rounded-lg bg-rose-500/20 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/40">
+              Delete Permanently
+            </button>
           </div>
-        </div>
+        </dialog>
       )}
 
       {deleteAccountConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setDeleteAccountConfirm(false)}>
-          <div className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClick={e => e.stopPropagation()}>
-            <h3 className="font-display text-lg text-gold mb-4">Delete Account?</h3>
-            <p className="text-slate-300 mb-6">This will permanently delete your account and all letters. Registration metadata is retained 180 days per IT Rules. This cannot be undone.</p>
-            <div className="flex gap-3 justify-end">
-              <button type="button" onClick={() => setDeleteAccountConfirm(false)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
-                Cancel
-              </button>
-              <button type="button" onClick={confirmDeleteAccount} className="rounded-lg bg-rose-500/20 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/40">
-                Delete Account
-              </button>
-            </div>
+        <dialog id="deleteAccountModal" className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClose={() => setDeleteAccountConfirm(false)}>
+          <h3 className="font-display text-lg text-gold mb-4">Delete Account?</h3>
+          <p className="text-slate-300 mb-6">This will permanently delete your account and all letters. Registration metadata is retained 180 days per IT Rules. This cannot be undone.</p>
+          <div className="flex gap-3 justify-end">
+            <button type="button" onClick={() => setDeleteAccountConfirm(false)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
+              Cancel
+            </button>
+            <button type="button" onClick={confirmDeleteAccount} className="rounded-lg bg-rose-500/20 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/40">
+              Delete Account
+            </button>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

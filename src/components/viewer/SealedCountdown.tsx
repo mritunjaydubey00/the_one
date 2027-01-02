@@ -12,9 +12,9 @@ export default function SealedCountdown({ unlockAt }: { unlockAt: string }) {
   const locked = new Date(unlockAt).getTime() > now;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-deep px-6 text-center">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-deep px-6 text-center safe-bottom">
       <p className="script text-6xl text-gold">Sealed Envelope</p>
-      <p className="font-display text-lg text-slate-300">
+      <p className="font-display text-lg text-slate-200">
         This letter opens in
       </p>
       <p className="text-5xl font-mono font-bold text-neon" role="timer" aria-live="polite">

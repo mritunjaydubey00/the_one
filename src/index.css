@@ -45,6 +45,7 @@
   --color-gold: #ffd166;
   --color-gold-dark: #eabf4d;
   --color-deep: #0a0a0a;
+  --color-text-body: #e2e8f0;
   --font-body: "Montserrat", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Playfair Display", ui-serif, Georgia, serif;
   --font-script: "Great Vibes", cursive;
@@ -59,6 +60,7 @@ html {
 body {
   font-family: var(--font-body);
   background: var(--color-deep);
+  color: var(--color-text-body);
 }
 
 .serif {
