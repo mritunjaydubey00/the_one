@@ -19,6 +19,7 @@ export default function ThemeButtons({
         <button
           key={o.value}
           type="button"
+          aria-label={o.label}
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={`h-8 w-8 rounded-full border border-white/20 transition ${o.className} ${

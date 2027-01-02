@@ -113,6 +113,20 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   const [audioPreview, setAudioPreview] = useState<{ trackId: string; playing: boolean } | null>(null);
   const saveStatusTimer = useRef<number | null>(null);
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | HTMLInputElement | null>>({});
+  const checkoutDialogRef = useRef<HTMLDialogElement>(null);
+  const previewDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = checkoutDialogRef.current;
+    if (showCheckout && pendingCardId && dialog && !dialog.open) dialog.showModal();
+    else if ((!showCheckout || !pendingCardId) && dialog?.open) dialog.close();
+  }, [showCheckout, pendingCardId]);
+
+  useEffect(() => {
+    const dialog = previewDialogRef.current;
+    if (previewOpen && dialog && !dialog.open) dialog.showModal();
+    else if (!previewOpen && dialog?.open) dialog.close();
+  }, [previewOpen]);
 
   // Auto-save to localStorage on changes
   useEffect(() => {
@@ -185,18 +199,28 @@ export default function Editor({ onBack }: { onBack: () => void }) {
     if (draft.step > 1) goToStep((draft.step - 1) as StepId);
   }
 
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
   async function playAudioPreview(trackId: string) {
     if (audioPreview?.trackId === trackId && audioPreview.playing) {
+      audioRef.current?.pause();
       setAudioPreview({ trackId, playing: false });
       return;
     }
+
+    // Stop any existing track
+    audioRef.current?.pause();
+
     const track = AUDIO_TRACKS.find(t => t.id === trackId);
     if (!track) return;
-    const { data } = await supabase.functions.invoke('r2-get-url', { body: { r2Key: track.r2Key } });
+    const { data } = await supabase.functions.invoke('r2-get-url', { body: { r2Key: track.r2Key, preview: true } });
     if (data?.signedUrl) {
-      const audio = new Audio(data.signedUrl);
-      audio.play().catch(() => {});
-      audio.onended = () => setAudioPreview({ trackId, playing: false });
+      if (!audioRef.current) {
+        audioRef.current = new Audio();
+        audioRef.current.onended = () => setAudioPreview(null);
+      }
+      audioRef.current.src = data.signedUrl;
+      audioRef.current.play().catch(() => {});
       setAudioPreview({ trackId, playing: true });
     }
   }
@@ -336,7 +360,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
           {/* Text + Photo co-located */}
           <div className="rounded-xl bg-white/5 p-4 border border-white/10">
             <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-slate-300">
+              <label htmlFor={`page-text-${step.id}`} className="text-sm font-medium text-slate-300">
                 {step.label} (Page {step.id})
               </label>
               <span className="text-xs px-2 py-0.5 bg-gold/20 text-gold rounded-full font-medium">Page {step.id}</span>
@@ -345,12 +369,14 @@ export default function Editor({ onBack }: { onBack: () => void }) {
             {/* Text input */}
             <div className="mb-4">
               <textarea
+                id={`page-text-${step.id}`}
+                name={`page-${step.id}-text`}
                 ref={el => { textareaRefs.current[step.key] = el; }}
                 rows={step.id === 1 || step.id === 5 ? 2 : 4}
                 value={page.text}
                 onChange={e => updatePage(step.id as 1|2|3|4|5, { text: e.target.value })}
                 placeholder={step.id === 1 ? 'Cover greeting' : step.id === 5 ? 'Alvida likho' : 'Dil se likho…'}
-                className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-gold resize-none"
+                className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:border-gold resize-none"
               />
               {/* Prompt chips */}
               {chips.length > 0 && (
@@ -373,13 +399,15 @@ export default function Editor({ onBack }: { onBack: () => void }) {
             <div className="relative aspect-[4/3] rounded-xl border-2 border-dashed border-white/20 bg-white/5 overflow-hidden">
               <input
                 type="file"
+                name={`page-${step.id}-photo`}
+                aria-label={`${step.label} page photo`}
                 accept="image/*"
                 onChange={e => handlePhotoSelect(step.id as 1|2|3|4|5, e)}
                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 disabled={!!page.photoFile}
               />
               <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-slate-400 pointer-events-none">
-                <svg className="w-10 h-10 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg aria-hidden="true" className="w-10 h-10 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
                 <span className="text-sm">{page.photoFile ? 'Photo added' : 'Tap to add photo'}</span>
@@ -387,7 +415,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               </div>
               {page.photoPreview && (
                 <>
-                  <img src={page.photoPreview} alt={`Page ${step.id} preview`} className="absolute inset-0 w-full h-full object-cover" />
+                  <img src={page.photoPreview} alt={`Page ${step.id} preview`} width={400} height={300} decoding="async" className="absolute inset-0 w-full h-full object-cover" />
                   <button
                     type="button"
                     onClick={() => removePhoto(step.id as 1|2|3|4|5)}
@@ -406,6 +434,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 <label className="flex items-center gap-2 text-sm text-amber-200 cursor-pointer">
                   <input
                     type="checkbox"
+                    name="photo-consent"
                     onChange={e => updateDraft({ photoConsentGiven: e.target.checked })}
                     className="h-4 w-4 rounded accent-blood"
                   />
@@ -424,19 +453,22 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         {/* Title & Layout */}
         <div className="rounded-xl bg-white/5 p-4 border border-white/10 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Letter Title</label>
+            <label htmlFor="letter-title" className="block text-sm font-medium text-slate-300 mb-2">Letter Title</label>
             <input
+              id="letter-title"
+              name="title"
               type="text"
               value={draft.title}
               onChange={e => updateDraft({ title: e.target.value })}
-              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-gold"
+              className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:border-gold"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-300 mb-2">Layout Order</label>
-            <div className="flex gap-4">
+            <p id="layout-order-label" className="mb-2 text-sm font-medium text-slate-300">Layout Order</p>
+            <div role="group" aria-labelledby="layout-order-label" className="flex gap-4">
               <button
                 type="button"
+                aria-pressed={draft.layoutOrder === 'wish_first'}
                 onClick={() => updateDraft({ layoutOrder: 'wish_first' })}
                 className={`flex-1 rounded-xl p-3 border text-sm font-medium transition ${
                   draft.layoutOrder === 'wish_first' ? 'border-gold bg-gold/10 text-gold' : 'border-white/10 bg-white/5 text-slate-400'
@@ -446,6 +478,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               </button>
               <button
                 type="button"
+                aria-pressed={draft.layoutOrder === 'memories_first'}
                 onClick={() => updateDraft({ layoutOrder: 'memories_first' })}
                 className={`flex-1 rounded-xl p-3 border text-sm font-medium transition ${
                   draft.layoutOrder === 'memories_first' ? 'border-neon bg-neon/10 text-neon' : 'border-white/10 bg-white/5 text-slate-400'
@@ -460,8 +493,10 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         {/* PIN Protection */}
         <div className="rounded-xl bg-white/5 p-4 border border-white/10">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-sm font-medium text-slate-300">4-Digit PIN se protect karo</label>
+            <label htmlFor="enable-passcode" className="text-sm font-medium text-slate-300">4-Digit PIN se protect karo</label>
             <input
+              id="enable-passcode"
+              name="enable-passcode"
               type="checkbox"
               checked={draft.enablePasscode}
               onChange={e => {
@@ -476,7 +511,10 @@ export default function Editor({ onBack }: { onBack: () => void }) {
           {draft.enablePasscode && (
             <div className="space-y-3">
               <div className="flex items-center gap-3">
+                <label htmlFor="passcode-value" className="sr-only">4-digit PIN</label>
                 <input
+                  id="passcode-value"
+                  name="passcode"
                   type={draft.showPasscode ? 'text' : 'password'}
                   maxLength={4}
                   value={draft.passcode}
@@ -485,9 +523,14 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                   className="flex-1 rounded-xl bg-white/5 border border-white/10 px-4 py-2 text-sm text-white tracking-widest font-mono"
                   inputMode="numeric"
                   pattern="\d{4}"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-invalid={draft.passcode.length > 0 && draft.passcode.length < 4}
+                  aria-describedby={draft.passcode.length > 0 && draft.passcode.length < 4 ? 'passcode-error' : undefined}
                 />
                 <button
                   type="button"
+                  aria-pressed={draft.showPasscode}
                   onClick={() => updateDraft({ showPasscode: !draft.showPasscode })}
                   className="px-3 py-2 rounded-lg bg-white/10 text-slate-300 hover:bg-white/20 hover:text-white transition text-sm"
                 >
@@ -508,6 +551,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                   <label className="flex items-center gap-2 text-sm text-amber-200 cursor-pointer">
                     <input
                       type="checkbox"
+                      name="passcode-consent"
                       onChange={e => updateDraft({ passcodeConsentGiven: e.target.checked })}
                       className="h-4 w-4 rounded accent-blood"
                     />
@@ -516,7 +560,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 </div>
               )}
               {draft.passcode.length > 0 && draft.passcode.length < 4 && (
-                <p className="text-xs text-rose-400">PIN exactly 4 digits hona chahiye</p>
+                <p id="passcode-error" role="status" aria-live="polite" className="text-xs text-rose-400">PIN exactly 4 digits hona chahiye</p>
               )}
             </div>
           )}
@@ -525,8 +569,10 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         {/* Background Music */}
         <div className="rounded-xl bg-white/5 p-4 border border-white/10">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-sm font-medium text-slate-300">Background Music add karo</label>
+            <label htmlFor="enable-background-music" className="text-sm font-medium text-slate-300">Background Music add karo</label>
             <input
+              id="enable-background-music"
+              name="enable-background-music"
               type="checkbox"
               checked={draft.enableBgMusic}
               onChange={e => updateDraft({ enableBgMusic: e.target.checked })}
@@ -538,23 +584,28 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               <p className="text-xs text-slate-400 mb-1">Ek licensed romantic instrumental loop choose karo:</p>
               <div className="flex flex-wrap gap-3">
                 {AUDIO_TRACKS.map((t) => (
-                  <div key={t.id} className="друflex items-center gap-2">
+                  <div key={t.id} className="relative group">
                     <button
                       type="button"
+                      aria-pressed={draft.selectedTrack === t.id}
                       onClick={() => updateDraft({ selectedTrack: t.id })}
-                      className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl border text-xs font-medium transition ${
+                      className={`flex flex-col items-center gap-1 px-4 py-3 rounded-2xl border transition w-36 ${
                         draft.selectedTrack === t.id
-                          ? 'border-gold bg-gold/10 text-gold'
-                          : 'border-white/10 bg-white/5 text-slate-400 hover:text-white'
+                          ? 'border-gold bg-gold/10 text-gold shadow-lg shadow-gold/10'
+                          : 'border-white/10 bg-white/5 text-slate-400 hover:border-white/20 hover:text-white'
                       }`}
                     >
-                      {t.label}
-                      <span className="text-[10px] text-slate-400">{t.mood}</span>
+                      <span className="font-medium text-sm text-center">{t.label}</span>
+                      <span className="text-[10px] opacity-70">{t.mood}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => playAudioPreview(t.id)}
-                      className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-gold transition"
+                      className={`absolute -top-2 -right-2 p-2 rounded-full shadow-md transition ${
+                        audioPreview?.trackId === t.id && audioPreview.playing
+                          ? 'bg-gold text-slate-950'
+                          : 'bg-slate-800 text-gold hover:bg-gold hover:text-slate-950'
+                      }`}
                       aria-label={`Preview ${t.label}`}
                     >
                       {audioPreview?.trackId === t.id && audioPreview.playing ? '⏸' : '▶'}
@@ -570,6 +621,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                   <label className="flex items-center gap-2 text-sm text-amber-200 cursor-pointer">
                     <input
                       type="checkbox"
+                      name="music-consent"
                       onChange={e => updateDraft({ musicConsentGiven: e.target.checked })}
                       className="h-4 w-4 rounded accent-blood"
                     />
@@ -588,13 +640,13 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   const progress = (draft.step / STEPS.length) * 100;
 
   return (
-    <div className="min-h-dvh bg-deep px-6 py-8 text-slate-100 safe-bottom">
+    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-deep px-6 py-8 text-slate-100 safe-bottom">
       {/* Checkout Drawer */}
       {showCheckout && pendingCardId && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl p-6 shadow-2xl">
-            <h2 className="text-xl font-display text-gold mb-4">Letter complete karo</h2>
-            <div className="space-y-3 p-4 bg-slate-900/50 rounded-lg border border-slate-700 mb-4">
+        <dialog ref={checkoutDialogRef} aria-labelledby="checkout-title" aria-describedby="checkout-summary" className="fixed inset-0 m-0 flex h-full w-full max-h-none max-w-none items-end justify-center overflow-y-auto overscroll-contain border-0 bg-transparent p-4 sm:items-center" onClose={() => { setShowCheckout(false); setPendingCardId(null); }}>
+          <section className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl">
+            <h2 id="checkout-title" className="text-xl font-display text-gold text-balance mb-4">Letter complete karo</h2>
+            <div id="checkout-summary" className="space-y-3 p-4 bg-slate-900/50 rounded-lg border border-slate-700 mb-4">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-300">Letter (5 pages, photos, music)</span>
                 <span className="text-white">₹149</span>
@@ -621,17 +673,17 @@ export default function Editor({ onBack }: { onBack: () => void }) {
             >
               Baad mein dekhenge
             </button>
-          </div>
-        </div>
+          </section>
+        </dialog>
       )}
 
       {/* Preview Modal */}
       {previewOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setPreviewOpen(false)}>
-          <div className="w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
+        <dialog ref={previewDialogRef} aria-labelledby="preview-title" className="fixed inset-0 m-0 flex h-full w-full max-h-none max-w-none items-center justify-center overflow-y-auto overscroll-contain border-0 bg-transparent p-4" onClose={() => setPreviewOpen(false)}>
+          <section className="max-h-[90dvh] w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-slate-900 shadow-2xl">
             <div className="flex items-center justify-between p-4 border-b border-white/10">
-              <h3 className="font-display text-gold">Letter ka Preview dekho</h3>
-              <button onClick={() => setPreviewOpen(false)} className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-white transition">✕</button>
+              <h2 id="preview-title" className="font-display text-gold">Letter ka Preview dekho</h2>
+              <button type="button" onClick={() => setPreviewOpen(false)} aria-label="Preview band karo" className="rounded-lg bg-white/10 p-2 text-slate-400 hover:bg-white/20 hover:text-white transition">✕</button>
             </div>
             <div className="p-4 max-h-[60vh] overflow-y-auto">
               <p className="text-sm text-slate-400 mb-3 text-center">Preview dikhaega ki recipient letter kaise dekhega</p>
@@ -650,41 +702,42 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 })}
               </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </dialog>
       )}
 
       <div className="mx-auto max-w-2xl">
         {/* Header + Progress */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <h1 className="serif text-2xl text-gold">Apna Letter Banayein</h1>
+            <h1 className="serif text-2xl text-gold text-balance">Apna Letter Banayein</h1>
             <button type="button" onClick={onBack} className="text-sm text-slate-400 hover:text-white">Cancel</button>
           </div>
           {/* Progress bar */}
-          <div className="relative h-2 bg-white/10 rounded-full overflow-hidden mb-2">
+          <div role="progressbar" aria-label="Khat banane ka progress" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={draft.step} aria-valuetext={`Step ${draft.step} of ${STEPS.length}: ${STEPS[draft.step - 1].label}`} className="relative h-2 bg-white/10 rounded-full overflow-hidden mb-2">
             <div
               className="h-full bg-gold rounded-full transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
-          <div className="flex justify-between text-xs text-slate-500">
+          <ol aria-label="Khat banane ke steps" className="flex justify-between text-xs text-slate-500">
             {STEPS.map((s, i) => (
-              <span
+              <li
                 key={s.id}
+                aria-current={draft.step === s.id ? 'step' : undefined}
                 className={`font-medium transition-colors ${
                   draft.step === s.id ? 'text-gold' : draft.step > s.id ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
                 {s.label}
-              </span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
 
         {/* Auto-save indicator */}
         <div className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs">
+          <div role="status" aria-live="polite" className="flex items-center gap-2 text-xs">
             <span className={`w-2 h-2 rounded-full transition-colors ${
               saveStatus === 'saving' ? 'bg-amber-400 animate-pulse' :
               saveStatus === 'saved' ? 'bg-green-400' :
@@ -747,6 +800,6 @@ export default function Editor({ onBack }: { onBack: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

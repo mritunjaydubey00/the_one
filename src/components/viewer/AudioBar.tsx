@@ -65,13 +65,15 @@ export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-3 rounded-full bg-black/60 backdrop-blur px-4 py-2 border border-white/10">
       <select
+        name="music-track"
+        aria-label="Music choose karo"
         value={trackId || ''}
         onChange={(e) => {
           setTrackId(e.target.value || null);
           setPrimed(false);
           setPlaying(false);
         }}
-        className="bg-transparent text-sm text-slate-300 outline-none"
+        className="bg-slate-900 text-sm text-slate-300"
       >
         <option value="">Music choose karo</option>
         {AUDIO_TRACKS.map((t) => (

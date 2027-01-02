@@ -23,10 +23,30 @@ serve(async (req) => {
   }
 
   try {
-    const { r2Key, slug, passcode } = await req.json();
+    const { r2Key, slug, passcode, preview } = await req.json();
 
-    if (!r2Key || !slug) {
-      return new Response(JSON.stringify({ error: 'Missing r2Key or slug' }), { status: 400, headers: corsHeaders });
+    if (!r2Key) {
+      return new Response(JSON.stringify({ error: 'Missing r2Key' }), { status: 400, headers: corsHeaders });
+    }
+
+    // Allow preview without slug for editor audio track selection
+    if (preview && r2Key.startsWith('audio/')) {
+      // Generate short-lived presigned GET URL (5 minutes)
+      const command = new GetObjectCommand({
+        Bucket: Deno.env.get('R2_BUCKET_NAME')!,
+        Key: r2Key,
+      });
+
+      const signedUrl = await getSignedUrl(r2, command, { expiresIn: 300 });
+
+      return new Response(JSON.stringify({ signedUrl }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Normal card access requires slug verification
+    if (!slug) {
+      return new Response(JSON.stringify({ error: 'Missing slug' }), { status: 400, headers: corsHeaders });
     }
 
     // Verify card is accessible using the secure RPC

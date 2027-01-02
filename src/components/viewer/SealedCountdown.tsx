@@ -13,7 +13,7 @@ export default function SealedCountdown({ unlockAt }: { unlockAt: string }) {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-deep px-6 text-center safe-bottom">
-      <p className="script text-6xl text-gold">Sealed Letter</p>
+      <h1 className="script text-6xl text-gold text-balance">Sealed Letter</h1>
       <p className="font-display text-lg text-slate-200">
         Ye letter is time khulega
       </p>

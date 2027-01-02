@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { toIST } from '../lib/dateIst';
 
@@ -27,6 +27,7 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
   const [repliesModal, setRepliesModal] = useState<{ cardId: string; title: string; replies: Reply[] } | null>(null);
   const [deleteCardId, setDeleteCardId] = useState<string | null>(null);
   const [deleteAccountConfirm, setDeleteAccountConfirm] = useState(false);
+  const repliesDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     async function loadData() {
@@ -67,9 +68,15 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
   }, []);
 
   useEffect(() => {
+    const dialog = repliesDialogRef.current;
+    if (repliesModal && dialog && !dialog.open) dialog.showModal();
+    else if (!repliesModal && dialog?.open) dialog.close();
+  }, [repliesModal]);
+
+  useEffect(() => {
     if (deleteCardId) {
       const dialog = document.getElementById('deleteCardModal') as HTMLDialogElement;
-      dialog?.showModal();
+      if (dialog && !dialog.open) dialog.showModal();
     } else {
       const dialog = document.getElementById('deleteCardModal') as HTMLDialogElement;
       dialog?.close();
@@ -79,7 +86,7 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
   useEffect(() => {
     if (deleteAccountConfirm) {
       const dialog = document.getElementById('deleteAccountModal') as HTMLDialogElement;
-      dialog?.showModal();
+      if (dialog && !dialog.open) dialog.showModal();
     } else {
       const dialog = document.getElementById('deleteAccountModal') as HTMLDialogElement;
       dialog?.close();
@@ -121,21 +128,21 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">
-        Aapke khat load ho rahe hain…
-      </div>
+      <main id="main-content" tabIndex={-1} className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">
+        <p role="status" aria-live="polite">Aapke khat load ho rahe hain…</p>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-dvh bg-deep px-6 py-12 text-slate-100 safe-bottom">
+    <main id="main-content" tabIndex={-1} className="min-h-dvh bg-deep px-6 py-12 text-slate-100 safe-bottom">
       <div className="mx-auto max-w-4xl">
-        <div className="flex items-center justify-between border-b border-white/10 pb-6 mb-8">
+        <div className="mb-8 flex flex-col items-start justify-between gap-4 border-b border-white/10 pb-6 sm:flex-row sm:items-center">
           <div>
-            <h1 className="serif text-3xl text-gold">Mere Khat</h1>
+            <h1 className="serif text-3xl text-gold text-balance">Mere Khat</h1>
             <p className="text-sm text-slate-400">Sign in: {userEmail}</p>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={onNewCard}
@@ -178,9 +185,9 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
                 const hasReplies = cardReplies.length > 0;
                 return (
                   <div key={c.id} className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl bg-white/5 p-6 border border-white/10">
-                    <div>
+                    <div className="min-w-0">
                       <div className="flex items-center gap-3 mb-1">
-                        <h2 className="font-display text-xl text-white">{c.title}</h2>
+                        <h2 className="font-display text-xl text-white break-words">{c.title}</h2>
                         <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium uppercase ${
                           c.status === 'paid' ? 'bg-emerald-500/20 text-emerald-300' :
                           c.status === 'expired' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
@@ -246,11 +253,10 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
       </div>
 
       {repliesModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setRepliesModal(null)}>
-          <div className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClick={e => e.stopPropagation()}>
+        <dialog ref={repliesDialogRef} aria-labelledby="replies-dialog-title" className="m-auto max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-900 p-6 text-slate-100" onClose={() => setRepliesModal(null)}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display text-lg text-gold">{repliesModal.title} ke jawab</h3>
-              <button type="button" onClick={() => setRepliesModal(null)} className="text-slate-400 hover:text-slate-200">✕</button>
+              <h2 id="replies-dialog-title" className="font-display text-lg text-gold text-balance">{repliesModal.title} ke jawab</h2>
+              <button type="button" onClick={() => setRepliesModal(null)} aria-label="Jawab band karo" className="rounded p-2 text-slate-400 hover:text-slate-200">✕</button>
             </div>
             {repliesModal.replies.length === 0 ? (
               <p className="text-slate-400 text-center py-4">Abhi koi jawab nahi aaya.</p>
@@ -267,14 +273,13 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
                 ))}
               </div>
             )}
-          </div>
-        </div>
+        </dialog>
       )}
 
       {deleteCardId && (
-        <dialog id="deleteCardModal" className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClose={() => setDeleteCardId(null)}>
-          <h3 className="font-display text-lg text-gold mb-4">Khat Delete Karna Hai?</h3>
-          <p className="text-slate-300 mb-6">Ye khat aur uski saari media hamesha ke liye delete ho jayegi. Ye undo nahi ho sakta.</p>
+        <dialog id="deleteCardModal" aria-labelledby="delete-card-title" aria-describedby="delete-card-description" className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-900 p-6 text-slate-100" onClose={() => setDeleteCardId(null)}>
+          <h2 id="delete-card-title" className="font-display text-lg text-gold mb-4">Khat Delete Karna Hai?</h2>
+          <p id="delete-card-description" className="text-slate-300 mb-6">Ye khat aur uski saari media hamesha ke liye delete ho jayegi. Ye undo nahi ho sakta.</p>
           <div className="flex gap-3 justify-end">
             <button type="button" onClick={() => setDeleteCardId(null)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
               Cancel
@@ -287,9 +292,9 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
       )}
 
       {deleteAccountConfirm && (
-        <dialog id="deleteAccountModal" className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClose={() => setDeleteAccountConfirm(false)}>
-          <h3 className="font-display text-lg text-gold mb-4">Account Delete Karna Hai?</h3>
-          <p className="text-slate-300 mb-6">Aapka account aur saare khat hamesha ke liye delete ho jayenge. Registration metadata IT Rules ke hisaab se 180 din tak rakha jayega. Ye undo nahi ho sakta.</p>
+        <dialog id="deleteAccountModal" aria-labelledby="delete-account-title" aria-describedby="delete-account-description" className="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-slate-900 p-6 text-slate-100" onClose={() => setDeleteAccountConfirm(false)}>
+          <h2 id="delete-account-title" className="font-display text-lg text-gold mb-4">Account Delete Karna Hai?</h2>
+          <p id="delete-account-description" className="text-slate-300 mb-6">Aapka account aur saare khat hamesha ke liye delete ho jayenge. Registration metadata IT Rules ke hisaab se 180 din tak rakha jayega. Ye undo nahi ho sakta.</p>
           <div className="flex gap-3 justify-end">
             <button type="button" onClick={() => setDeleteAccountConfirm(false)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
               Cancel
@@ -300,6 +305,6 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
           </div>
         </dialog>
       )}
-    </div>
+    </main>
   );
 }
