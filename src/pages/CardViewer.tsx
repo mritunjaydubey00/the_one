@@ -21,7 +21,32 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   const [replyNote, setReplyNote] = useState('');
   const [replySent, setReplySent] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const touchStart = useRef<number | null>(null);
   const pageRefs = useRef<(HTMLDivElement | null)[]>([null, null, null, null, null]);
+
+  // Swipe handlers
+  useEffect(() => {
+    const handleTouchStart = (e: TouchEvent) => {
+      touchStart.current = e.touches[0].clientX;
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (!touchStart.current) return;
+      const touchEnd = e.changedTouches[0].clientX;
+      const distance = touchStart.current - touchEnd;
+
+      // Swipe right to go back (distance < -70)
+      if (distance < -70) onBack();
+      touchStart.current = null;
+    };
+
+    window.addEventListener('touchstart', handleTouchStart);
+    window.addEventListener('touchend', handleTouchEnd);
+    return () => {
+      window.removeEventListener('touchstart', handleTouchStart);
+      window.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, [onBack]);
 
   async function fetchCard(enteredPasscode?: string) {
     if (!slug) {
@@ -270,16 +295,16 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
       {/* Report Abuse link for IT Rules compliance */}
       <a
         href={reportUrl}
-        className="fixed left-4 top-4 z-20 rounded-full bg-white/10 px-3 py-1 text-xs backdrop-blur text-slate-300 hover:text-white"
+        className="fixed left-4 top-10 z-20 rounded-full bg-white/5 px-2 py-0.5 text-[10px] backdrop-blur text-slate-500 hover:text-white"
       >
         Report Abuse
       </a>
       <button
         type="button"
         onClick={onBack}
-        className="fixed right-4 top-4 z-20 rounded-full bg-white/10 px-3 py-1 text-sm backdrop-blur text-white"
+        className="fixed left-4 top-4 z-20 text-sm text-slate-400 hover:text-white transition-colors"
       >
-        Wapas
+        ← Back
       </button>
     </main>
   );
