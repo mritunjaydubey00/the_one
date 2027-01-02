@@ -122,7 +122,7 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">
-        Loading your letters…
+        Aapke khat load ho rahe hain…
       </div>
     );
   }
@@ -132,8 +132,8 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
       <div className="mx-auto max-w-4xl">
         <div className="flex items-center justify-between border-b border-white/10 pb-6 mb-8">
           <div>
-            <h1 className="serif text-3xl text-gold">My Letters</h1>
-            <p className="text-sm text-slate-400">Signed in as {userEmail}</p>
+            <h1 className="serif text-3xl text-gold">Mere Khat</h1>
+            <p className="text-sm text-slate-400">Sign in: {userEmail}</p>
           </div>
           <div className="flex items-center gap-4">
             <button
@@ -141,7 +141,7 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
               onClick={onNewCard}
               className="rounded-full bg-blood px-4 py-2 text-sm font-semibold text-white transition hover:bg-blood-dark"
             >
-              + New Letter
+              + Naya Khat
             </button>
             <button
               type="button"
@@ -155,20 +155,20 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
               onClick={handleDeleteAccount}
               className="rounded-full bg-rose-500/10 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/20"
             >
-              Delete Account
+              Account Delete Karo
             </button>
           </div>
         </div>
 
         {cards.length === 0 ? (
           <div className="text-center py-20 text-slate-400">
-            <p className="text-xl mb-4">You haven't created any letters yet.</p>
+            <p className="text-xl mb-4">Abhi tak koi khat nahi bana hai.</p>
             <button
               type="button"
               onClick={onNewCard}
               className="rounded-full bg-blood px-6 py-3 font-semibold text-white"
             >
-              Create Your First Letter
+              Apna Pehla Khat Banao
             </button>
           </div>
         ) : (
@@ -185,7 +185,7 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
                           c.status === 'paid' ? 'bg-emerald-500/20 text-emerald-300' :
                           c.status === 'expired' ? 'bg-rose-500/20 text-rose-300' : 'bg-amber-500/20 text-amber-300'
                         }`}>
-                          {c.status === 'paid' ? 'Open' : c.status === 'expired' ? 'Closed' : 'Unfinished'}
+                          {c.status === 'paid' ? 'Khula' : c.status === 'expired' ? 'Band' : 'Adhura'}
                         </span>
                         {hasReplies && (
                           <button
@@ -193,12 +193,12 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
                             onClick={() => setRepliesModal({ cardId: c.id, title: c.title, replies: cardReplies })}
                             className="text-xs px-2.5 py-0.5 rounded-full font-medium bg-gold/20 text-gold hover:bg-gold/30 transition"
                           >
-                            💌 {cardReplies.length} {cardReplies.length === 1 ? 'reply' : 'replies'}
+                            💌 {cardReplies.length} {cardReplies.length === 1 ? 'jawab' : 'jawab'}
                           </button>
                         )}
                       </div>
                       <p className="text-xs text-slate-400">
-                        Link: <code className="text-gold">/c/{c.share_slug}</code> · Created: {toIST(c.created_at)}
+                        Link: <code className="text-gold">/c/{c.share_slug}</code> · Bana: {toIST(c.created_at)}
                       </p>
                     </div>
                     <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto items-stretch self-end sm:self-center">
@@ -207,23 +207,23 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
                     onClick={() => onEditCard(c.id)}
                     className="rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/20 min-h-[44px]"
                   >
-                    Edit Letter
+                    Khat Edit Karo
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard.writeText(`${window.location.origin}/c/${c.share_slug}`);
-                      alert('Share link copied to clipboard!');
+                      alert('Share link copy ho gaya!');
                     }}
                     className="rounded-lg bg-white/10 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-white/20 min-h-[44px]"
                   >
-                    Copy Link
+                    Link Copy Karo
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       const url = `${window.location.origin}/c/${c.share_slug}`;
-                      const text = `💌 Someone made a letter just for you. Tap to open: ${url}`;
+                      const text = `💌 Kisi ne aapke liye khat likha hai. Kholne ke liye tap karo: ${url}`;
                       const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
                       window.open(waUrl, '_blank', 'noopener,noreferrer');
                     }}
@@ -236,7 +236,7 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
                     onClick={() => handleDelete(c.id)}
                     className="rounded-lg bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 hover:bg-rose-500/20 min-h-[44px]"
                   >
-                    Delete Letter
+                    Khat Delete Karo
                   </button>
                 </div>
               </div>
@@ -249,11 +249,11 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60" onClick={() => setRepliesModal(null)}>
           <div className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display text-lg text-gold">Replies for {repliesModal.title}</h3>
+              <h3 className="font-display text-lg text-gold">{repliesModal.title} ke jawab</h3>
               <button type="button" onClick={() => setRepliesModal(null)} className="text-slate-400 hover:text-slate-200">✕</button>
             </div>
             {repliesModal.replies.length === 0 ? (
-              <p className="text-slate-400 text-center py-4">No replies yet.</p>
+              <p className="text-slate-400 text-center py-4">Abhi koi jawab nahi aaya.</p>
             ) : (
               <div className="max-h-64 overflow-y-auto space-y-3">
                 {repliesModal.replies.map((r) => (
@@ -273,14 +273,14 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
 
       {deleteCardId && (
         <dialog id="deleteCardModal" className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClose={() => setDeleteCardId(null)}>
-          <h3 className="font-display text-lg text-gold mb-4">Delete Letter?</h3>
-          <p className="text-slate-300 mb-6">This will permanently delete the letter and all its media. This cannot be undone.</p>
+          <h3 className="font-display text-lg text-gold mb-4">Khat Delete Karna Hai?</h3>
+          <p className="text-slate-300 mb-6">Ye khat aur uski saari media hamesha ke liye delete ho jayegi. Ye undo nahi ho sakta.</p>
           <div className="flex gap-3 justify-end">
             <button type="button" onClick={() => setDeleteCardId(null)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
               Cancel
             </button>
             <button type="button" onClick={confirmDeleteCard} className="rounded-lg bg-rose-500/20 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/40">
-              Delete Permanently
+              Hamesha ke liye Delete Karo
             </button>
           </div>
         </dialog>
@@ -288,14 +288,14 @@ export default function Dashboard({ onNewCard, onEditCard }: { onNewCard: () => 
 
       {deleteAccountConfirm && (
         <dialog id="deleteAccountModal" className="w-full max-w-md bg-white/5 border border-white/10 rounded-2xl p-6 text-slate-100" onClose={() => setDeleteAccountConfirm(false)}>
-          <h3 className="font-display text-lg text-gold mb-4">Delete Account?</h3>
-          <p className="text-slate-300 mb-6">This will permanently delete your account and all letters. Registration metadata is retained 180 days per IT Rules. This cannot be undone.</p>
+          <h3 className="font-display text-lg text-gold mb-4">Account Delete Karna Hai?</h3>
+          <p className="text-slate-300 mb-6">Aapka account aur saare khat hamesha ke liye delete ho jayenge. Registration metadata IT Rules ke hisaab se 180 din tak rakha jayega. Ye undo nahi ho sakta.</p>
           <div className="flex gap-3 justify-end">
             <button type="button" onClick={() => setDeleteAccountConfirm(false)} className="rounded-lg bg-white/10 px-4 py-2 text-sm text-slate-200 hover:bg-white/20">
               Cancel
             </button>
             <button type="button" onClick={confirmDeleteAccount} className="rounded-lg bg-rose-500/20 px-4 py-2 text-sm text-rose-300 hover:bg-rose-500/40">
-              Delete Account
+              Account Delete Karo
             </button>
           </div>
         </dialog>

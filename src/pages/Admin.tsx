@@ -117,8 +117,8 @@ export default function Admin() {
   }
 
   if (!authorized) {
-    if (loading) return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">Verifying access…</div>;
-    return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">Access denied. Admins only.</div>;
+    if (loading) return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">Access verify ho raha hai…</div>;
+    return <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">Access denied. Sirf admins ke liye.</div>;
   }
 
   return (
@@ -138,7 +138,7 @@ export default function Admin() {
                 </div>
                 {!c.disabled_at && (
                   <button onClick={() => freezeCard(c.id, c.share_slug)} className="rounded-lg bg-rose-500/20 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-500/40">
-                    Freeze
+                    Freeze Karo
                   </button>
                 )}
               </div>
@@ -149,8 +149,8 @@ export default function Admin() {
       {mfaModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={closeMfaModal}>
           <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl p-6 shadow-2xl" onClick={e => e.stopPropagation()}>
-            <h2 className="text-lg font-display text-gold mb-4">Admin PIN Required</h2>
-            <p className="text-sm text-slate-300 mb-4">Enter your 4-digit admin PIN to confirm this action.</p>
+            <h2 className="text-lg font-display text-gold mb-4">Admin PIN Zaroori Hai</h2>
+            <p className="text-sm text-slate-300 mb-4">Apna 4-digit admin PIN daal ke action confirm karo.</p>
             <form onSubmit={handleMfaSubmit} className="space-y-4">
               <input
                 type="password"
@@ -172,7 +172,7 @@ export default function Admin() {
                   Cancel
                 </button>
                 <button type="submit" className="px-4 py-2 rounded-lg bg-blood text-white hover:bg-blood-dark">
-                  Verify
+                  Verify Karo
                 </button>
               </div>
             </form>

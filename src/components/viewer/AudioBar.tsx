@@ -73,7 +73,7 @@ export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { 
         }}
         className="bg-transparent text-sm text-slate-300 outline-none"
       >
-        <option value="">Choose music</option>
+        <option value="">Music choose karo</option>
         {AUDIO_TRACKS.map((t) => (
           <option key={t.id} value={t.id}>{t.label}</option>
         ))}
@@ -81,9 +81,9 @@ export default function AudioBar({ slug, passcode, enabled, defaultTrackId }: { 
       <button
         onClick={handlePlay}
         className="text-gold hover:text-white transition min-w-[60px] text-center"
-        aria-label={playing ? 'Pause' : primed ? 'Play' : 'Tap to play'}
+        aria-label={playing ? 'Roko' : primed ? 'Chalao' : 'Tap karo play ke liye'}
       >
-        {primed ? (playing ? '⏸' : '▶') : '🔊 Tap to play'}
+        {primed ? (playing ? '⏸' : '▶') : '🔊 Tap karo play ke liye'}
       </button>
       <audio ref={audioRef} loop />
     </div>

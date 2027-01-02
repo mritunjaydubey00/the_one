@@ -99,7 +99,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
     });
 
     if (error) {
-      alert('Failed to send reply: ' + error.message);
+      alert('Reply bhejne mein error: ' + error.message);
     } else {
       setReplySent(true);
     }
@@ -108,7 +108,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-deep text-slate-300 safe-bottom">
-        Opening sealed letter…
+        Sealed letter khul raha hai…
       </div>
     );
   }
@@ -119,7 +119,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
         <h1 className="serif text-2xl text-gold mb-2">Unavailable</h1>
         <p className="text-sm text-slate-400 mb-6">{errorMsg}</p>
         <button onClick={onBack} className="rounded-full bg-white/10 px-6 py-2 text-sm text-white">
-          Go Home
+          Wapas Jao
         </button>
       </div>
     );
@@ -131,7 +131,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
       <div className="flex min-h-dvh flex-col items-center justify-center bg-deep px-6 text-center safe-bottom">
         <form onSubmit={handlePasscodeSubmit} className="max-w-sm w-full bg-white/5 p-8 rounded-2xl border border-white/10">
           <h2 className="serif text-2xl text-gold mb-2">Protected Letter</h2>
-          <p className="text-sm text-slate-300 mb-6">Enter the 4-digit PIN to open this letter.</p>
+          <p className="text-sm text-slate-300 mb-6">4-digit PIN daal ke letter kholo.</p>
           <input
             type="password"
             inputMode="numeric"
@@ -145,9 +145,9 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
             className="w-full text-center tracking-widest text-2xl rounded-xl bg-white/5 border border-white/10 px-4 py-3 text-white mb-2 focus:outline-none focus:border-gold"
             aria-label="Enter 4-digit PIN"
           />
-          <p className="text-xs text-slate-400 mb-4 text-center">Enter the 4-digit PIN</p>
+          <p className="text-xs text-slate-400 mb-4 text-center">4-digit PIN daalo</p>
           <button type="submit" className="w-full rounded-full bg-blood py-3 font-semibold text-white hover:bg-blood-dark">
-            Unlock Letter
+            Letter Kholo
           </button>
         </form>
       </div>
@@ -198,11 +198,11 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
         {/* Receiver Reply Section */}
         <section className="flex min-h-[50dvh] flex-col items-center justify-center bg-deep px-6 py-16 text-center border-t border-white/10">
           <div className="max-w-md w-full bg-white/5 p-8 rounded-2xl border border-white/10">
-            <h3 className="serif text-2xl text-gold mb-2">Leave a Reply</h3>
-            <p className="text-sm text-slate-300 mb-6">Send your reaction or a note back to the sender.</p>
-            <p className="text-xs text-slate-400 mb-4">By replying you agree to our <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a>.</p>
+            <h3 className="serif text-2xl text-gold mb-2">Reply Chhodo</h3>
+            <p className="text-sm text-slate-300 mb-6">Apna reaction ya note sender ko bhejo.</p>
+            <p className="text-xs text-slate-400 mb-4">Reply karke aap hamare <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a> se agree karte hain.</p>
             {replySent ? (
-              <p className="text-emerald-400 font-medium">Your reply has been sent with love! ❤️</p>
+              <p className="text-emerald-400 font-medium">Aapka reply pyaar se bhej diya gaya! ❤️</p>
             ) : (
               <form onSubmit={handleSendReply} className="space-y-4">
                 <div className="flex justify-center gap-4 text-2xl">
@@ -220,13 +220,13 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
                 <textarea
                   rows={2}
                   maxLength={240}
-                  placeholder="Write a short reply (max 240 chars)..."
+                  placeholder="Chhota reply likho (max 240 chars)..."
                   value={replyNote}
                   onChange={(e) => setReplyNote(e.target.value)}
                   className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-gold"
                 />
                 <button type="submit" className="w-full rounded-full bg-blood py-2.5 font-semibold text-sm text-white hover:bg-blood-dark">
-                  Send Reply
+                  Reply Bhejo
                 </button>
               </form>
             )}
@@ -257,7 +257,7 @@ export default function CardViewer({ slug, onBack }: { slug?: string; onBack: ()
         onClick={onBack}
         className="fixed right-4 top-4 z-20 rounded-full bg-white/10 px-3 py-1 text-sm backdrop-blur text-white"
       >
-        Back
+        Wapas
       </button>
     </div>
   );

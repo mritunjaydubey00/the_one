@@ -43,10 +43,10 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
     <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-deep px-6 text-center safe-bottom">
       <p className="script text-gold" style={{ fontSize: 'clamp(2.5rem, 1.5rem + 8vw, 4.5rem)' }}>The One</p>
       <h1 className="serif text-3xl leading-tight text-white">
-        Someone made a letter just for you
+        Kisi ne aapke liye ek khat likha hai
       </h1>
       <p className="max-w-md text-slate-300">
-        A private moment, sealed until it's time. Share it via WhatsApp or Instagram.
+        Ek private pal, seal kiya hua — tab tak jab tak waqt na aa jaye. WhatsApp pe bhejo ya Instagram pe.
       </p>
 
       <div className="flex flex-col sm:flex-row gap-4 mt-4">
@@ -55,23 +55,23 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
           onClick={onEnter}
           className="rounded-full bg-white/10 px-6 py-3 font-semibold text-white transition hover:bg-white/20 backdrop-blur"
         >
-          View Demo Letter
+          Demo Khat Dekho
         </button>
         <button
           type="button"
           onClick={onDashboard}
           className="rounded-full bg-blood px-6 py-3 font-semibold text-white transition hover:bg-blood-dark"
         >
-          My Letters
+          Mere Khat
         </button>
       </div>
 
       <div className="mt-8 max-w-sm w-full rounded-2xl bg-white/5 p-6 border border-white/10">
-        <h2 className="serif text-lg text-gold mb-3">Sign in to Create Letters</h2>
+        <h2 className="serif text-lg text-gold mb-3">Sign in karke khat banao</h2>
         {!ageSubmitted ? (
           <div className="space-y-3">
             <label htmlFor="age" className="text-sm text-slate-300 block text-left">
-              What's your age?
+              Aapki umr kya hai?
             </label>
             <input
               id="age"
@@ -82,19 +82,19 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
               onChange={(e) => setAge(e.target.value)}
               className={`w-full max-w-xs px-4 py-3 bg-deep border rounded-lg text-white focus:outline-none focus:border-gold ${ageError ? 'border-rose-500' : 'border-slate-700'}`}
               inputMode="numeric"
-              placeholder="Enter your age"
+              placeholder="Apni umr likho"
               autoFocus
             />
-            {ageError && <p className="text-xs text-rose-400 text-center">Must be 18 or older</p>}
+            {ageError && <p className="text-xs text-rose-400 text-center">18 saal ya usse zyada hona chahiye</p>}
             <button
               onClick={handleAgeSubmit}
               disabled={!age}
               className="w-full max-w-xs bg-blood text-white py-3 rounded-lg disabled:opacity-50"
             >
-              Continue
+              Aage badho
             </button>
             <p className="text-xs text-slate-400 text-center">
-              By continuing, you accept the <a href="/terms" className="text-gold hover:underline">Terms</a> &amp; <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a>.
+              Continue karke aap <a href="/terms" className="text-gold hover:underline">Terms</a> aur <a href="/privacy" className="text-gold hover:underline">Privacy Notice</a> accept karte hain.
             </p>
           </div>
         ) : (
@@ -104,17 +104,17 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
               onClick={handleGoogle}
               className="w-full rounded-xl bg-white text-slate-900 font-semibold py-2.5 text-sm mb-4 transition hover:bg-slate-200"
             >
-              Sign in with Google
+              Google se sign in karo
             </button>
-            <div className="text-slate-400 text-xs mb-4">— OR —</div>
+            <div className="text-slate-400 text-xs mb-4">— Ya —</div>
             {sent ? (
-              <p className="text-sm text-emerald-400">Check your email for the magic link login!</p>
+              <p className="text-sm text-emerald-400">Apna email check karo — magic link aaya hoga!</p>
             ) : (
               <form onSubmit={handleLogin} className="flex flex-col gap-3">
                 <input
                   type="email"
                   required
-                  placeholder="your@email.com"
+                  placeholder="aapka@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-sm text-white focus:outline-none focus:border-gold"
@@ -123,7 +123,7 @@ export default function Landing({ onEnter, onDashboard }: { onEnter: () => void;
                   type="submit"
                   className="rounded-xl bg-gold text-slate-950 font-semibold py-2.5 text-sm transition hover:bg-gold-dark"
                 >
-                  Send Magic Link
+                  Magic Link bhejo
                 </button>
               </form>
             )}

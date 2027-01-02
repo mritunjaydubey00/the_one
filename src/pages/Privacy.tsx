@@ -3,12 +3,12 @@ import LegalLayout from '../components/LegalLayout';
 export default function Privacy() {
   return (
     <LegalLayout title="Privacy Notice">
-      <p><strong>Data we collect:</strong> email, display name, couple photos, custom messages, reply notes, payment IDs.</p>
-      <p><strong>Purpose:</strong> hosting and delivering your private letter card.</p>
-      <p><strong>Retention:</strong> cards expire per plan (30 days / 1 year); media purged 7 days after expiry unless extended. Registration metadata retained 180 days after account deletion per IT Rules 2021 Rule 3(1)(h).</p>
-      <p><strong>Withdrawal:</strong> delete your card or account from the Dashboard; contact grievance@yourdomain.in. No more steps than giving consent.</p>
-      <p><strong>Data residency:</strong> Supabase Mumbai (ap-south-1), Cloudflare R2 APAC. Logs retained 12 months within Indian jurisdiction.</p>
-      <p><strong>Children:</strong> 18+ only. No tracking or targeted ads for minors.</p>
+      <p><strong>Data hum collect karte hain:</strong> email, display name, couple photos, custom messages, reply notes, payment IDs.</p>
+      <p><strong>Maksad:</strong> aapka private letter card host aur deliver karna.</p>
+      <p><strong>Retention:</strong> cards plan ke hisaab se expire hote hain (30 din / 1 saal); media expiry ke 7 din baad purge hota hai unless extend kiya jaye. Registration metadata account deletion ke 180 din tak rakha jata hai IT Rules 2021 Rule 3(1)(h) ke hisaab se.</p>
+      <p><strong>Withdrawal:</strong> Dashboard se apna card ya account delete karo; grievance@yourdomain.in pe contact karo. Consent dene se zyada steps nahi hain.</p>
+      <p><strong>Data residency:</strong> Supabase Mumbai (ap-south-1), Cloudflare R2 APAC. Logs 12 mahine Indian jurisdiction mein retain hote hain.</p>
+      <p><strong>Bachche:</strong> 18+ only. Minors ke liye koi tracking ya targeted ads nahi.</p>
     </LegalLayout>
   );
 }

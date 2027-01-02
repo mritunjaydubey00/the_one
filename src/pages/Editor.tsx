@@ -7,19 +7,19 @@ import { AUDIO_TRACKS } from '../config/audioTracks';
 
 const STEPS = [
   { id: 1, label: 'Cover', key: 'p1' },
-  { id: 2, label: 'Wish', key: 'p2' },
-  { id: 3, label: 'Memory', key: 'p3' },
-  { id: 4, label: 'Promise', key: 'p4' },
-  { id: 5, label: 'Closing', key: 'p5' },
-  { id: 6, label: 'Extras', key: 'extras' },
+  { id: 2, label: 'Ichha', key: 'p2' },
+  { id: 3, label: 'Yaad', key: 'p3' },
+  { id: 4, label: 'Vada', key: 'p4' },
+  { id: 5, label: 'Alvida', key: 'p5' },
+  { id: 6, label: 'Extra', key: 'extras' },
 ] as const;
 
 const PROMPT_CHIPS: Record<string, string[]> = {
-  p1: ['To my dearest…', 'For the one who…', 'A letter to…'],
-  p2: ['I wish for you…', 'My hope is…', 'May you always…'],
-  p3: ['I remember when…', 'That day we…', 'The moment you…'],
-  p4: ['I promise to…', 'I will always…', 'My vow to you…'],
-  p5: ['Forever yours…', 'With all my love…', 'Until forever…'],
+  p1: ['Tumse pyaar...', 'Tumhe liye...', 'Ek letter...'],
+  p2: ['Main ichha karta hoon...', 'Mere hope...', 'Tumhamesha...'],
+  p3: ['Main yaad karta hoon...', 'Wo din humne...', 'Wo pal...'],
+  p4: ['Main vada karta hoon...', 'Main hamesha...', 'Mera vada...'],
+  p5: ['Tumhare liye...', 'Poori mohabbat...', 'Hamesha tak...'],
 };
 
 const DRAFT_KEY = 'editor_draft_v1';
@@ -204,7 +204,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
   function copyPin() {
     if (draft.passcode) {
       navigator.clipboard.writeText(draft.passcode);
-      alert('PIN copied to clipboard!');
+      alert('PIN clipboard pe copy ho gaya!');
     }
   }
 
@@ -216,7 +216,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
       .update({ status: 'paid' })
       .eq('id', cardId);
     if (error) throw error;
-    alert('Payment successful! Letter is now live.');
+    alert('Payment successful! Letter ab live hai.');
     clearDraft();
     onBack();
   }
@@ -225,7 +225,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
     setSaving(true);
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      alert('Please sign in first.');
+      alert('Pehle sign in karo.');
       setSaving(false);
       return;
     }
@@ -244,7 +244,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         is_adult_confirmed: true,
       });
       if (profileError) {
-        alert('Profile sync error.');
+        alert('Profile sync error hua.');
         setSaving(false);
         return;
       }
@@ -253,17 +253,17 @@ export default function Editor({ onBack }: { onBack: () => void }) {
     // Progressive consent checks
     const hasAnyPhoto = Object.values(draft.pages).some(p => p.photoFile);
     if (hasAnyPhoto && !draft.photoConsentGiven) {
-      alert('Please confirm photo consent on the Cover step.');
+      alert('Cover step pe photo consent confirm karo.');
       setSaving(false);
       return;
     }
     if (draft.enablePasscode && !draft.passcodeConsentGiven) {
-      alert('Please confirm PIN consent on the Extras step.');
+      alert('Extra step pe PIN consent confirm karo.');
       setSaving(false);
       return;
     }
     if (draft.enableBgMusic && !draft.musicConsentGiven) {
-      alert('Please confirm music consent on the Extras step.');
+      alert('Extra step pe music consent confirm karo.');
       setSaving(false);
       return;
     }
@@ -310,7 +310,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
 
     setSaving(false);
     if (error) {
-      alert('Failed to save card: ' + error.message);
+      alert('Card save failed: ' + error.message);
       setSaveStatus('error');
     } else {
       if (status === 'paid') {
@@ -318,7 +318,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         setShowCheckout(true);
       } else {
         clearDraft();
-        alert('Letter saved as unfinished!');
+        alert('Letter unfinished save ho gaya!');
         onBack();
       }
     }
@@ -349,7 +349,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 rows={step.id === 1 || step.id === 5 ? 2 : 4}
                 value={page.text}
                 onChange={e => updatePage(step.id as 1|2|3|4|5, { text: e.target.value })}
-                placeholder={step.id === 1 ? 'Cover greeting' : step.id === 5 ? 'Closing line' : 'Write from the heart…'}
+                placeholder={step.id === 1 ? 'Cover greeting' : step.id === 5 ? 'Alvida likho' : 'Dil se likho…'}
                 className="w-full rounded-xl bg-white/5 border border-white/10 px-4 py-2.5 text-white focus:outline-none focus:border-gold resize-none"
               />
               {/* Prompt chips */}
@@ -409,7 +409,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                     onChange={e => updateDraft({ photoConsentGiven: e.target.checked })}
                     className="h-4 w-4 rounded accent-blood"
                   />
-                  I confirm I have the right / consent to upload this photo of the receiver
+                  Main confirm karta hoon ki mere paas receiver ki photo upload karne ka right/consent hai
                 </label>
               </div>
             )}
@@ -442,7 +442,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                   draft.layoutOrder === 'wish_first' ? 'border-gold bg-gold/10 text-gold' : 'border-white/10 bg-white/5 text-slate-400'
                 }`}
               >
-                Wish First, then Memories
+                Ichha pehle, yaad baad
               </button>
               <button
                 type="button"
@@ -451,7 +451,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                   draft.layoutOrder === 'memories_first' ? 'border-neon bg-neon/10 text-neon' : 'border-white/10 bg-white/5 text-slate-400'
                 }`}
               >
-                Memories First, then Wish
+                Yaad pehle, ichha baad
               </button>
             </div>
           </div>
@@ -460,7 +460,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         {/* PIN Protection */}
         <div className="rounded-xl bg-white/5 p-4 border border-white/10">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-sm font-medium text-slate-300">Protect with 4-Digit PIN</label>
+            <label className="text-sm font-medium text-slate-300">4-Digit PIN se protect karo</label>
             <input
               type="checkbox"
               checked={draft.enablePasscode}
@@ -481,7 +481,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                   maxLength={4}
                   value={draft.passcode}
                   onChange={e => updateDraft({ passcode: e.target.value.replace(/\D/g, '').slice(0, 4) })}
-                  placeholder="Enter 4-digit PIN"
+                  placeholder="4-digit PIN daalo"
                   className="flex-1 rounded-xl bg-white/5 border border-white/10 px-4 py-2 text-sm text-white tracking-widest font-mono"
                   inputMode="numeric"
                   pattern="\d{4}"
@@ -511,12 +511,12 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                       onChange={e => updateDraft({ passcodeConsentGiven: e.target.checked })}
                       className="h-4 w-4 rounded accent-blood"
                     />
-                    I confirm the receiver knows this PIN (or I'll share it separately)
+                    Main confirm karta hoon ki receiver ko PIN pata hai (ya main alag se dunga)
                   </label>
                 </div>
               )}
               {draft.passcode.length > 0 && draft.passcode.length < 4 && (
-                <p className="text-xs text-rose-400">PIN must be exactly 4 digits</p>
+                <p className="text-xs text-rose-400">PIN exactly 4 digits hona chahiye</p>
               )}
             </div>
           )}
@@ -525,7 +525,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         {/* Background Music */}
         <div className="rounded-xl bg-white/5 p-4 border border-white/10">
           <div className="flex items-center justify-between mb-3">
-            <label className="text-sm font-medium text-slate-300">Add Background Music</label>
+            <label className="text-sm font-medium text-slate-300">Background Music add karo</label>
             <input
               type="checkbox"
               checked={draft.enableBgMusic}
@@ -535,7 +535,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
           </div>
           {draft.enableBgMusic && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-400 mb-1">Choose one licensed romantic instrumental loop:</p>
+              <p className="text-xs text-slate-400 mb-1">Ek licensed romantic instrumental loop choose karo:</p>
               <div className="flex flex-wrap gap-3">
                 {AUDIO_TRACKS.map((t) => (
                   <div key={t.id} className="друflex items-center gap-2">
@@ -563,7 +563,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 ))}
               </div>
               {!draft.selectedTrack && (
-                <p className="text-xs text-rose-400">Please select a track.</p>
+                <p className="text-xs text-rose-400">Ek track select karo.</p>
               )}
               {!draft.musicConsentGiven && (
                 <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30">
@@ -573,7 +573,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                       onChange={e => updateDraft({ musicConsentGiven: e.target.checked })}
                       className="h-4 w-4 rounded accent-blood"
                     />
-                    I confirm this music is for personal, non-commercial gifting only
+                    Main confirm karta hoon ki ye music sirf personal gifting ke liye hai
                   </label>
                 </div>
               )}
@@ -593,19 +593,19 @@ export default function Editor({ onBack }: { onBack: () => void }) {
       {showCheckout && pendingCardId && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="w-full max-w-sm bg-slate-900 border border-white/10 rounded-2xl p-6 shadow-2xl">
-            <h2 className="text-xl font-display text-gold mb-4">Complete your letter</h2>
+            <h2 className="text-xl font-display text-gold mb-4">Letter complete karo</h2>
             <div className="space-y-3 p-4 bg-slate-900/50 rounded-lg border border-slate-700 mb-4">
               <div className="flex justify-between text-sm">
                 <span className="text-slate-300">Letter (5 pages, photos, music)</span>
                 <span className="text-white">₹149</span>
               </div>
               <div className="flex justify-between text-sm text-slate-400">
-                <span>Expires in 30 days</span>
-                <span>No auto-renewal</span>
+                <span>30 din mein expire hoga</span>
+                <span>Auto-renewal nahi</span>
               </div>
               <p className="text-xs text-slate-400">
-                Refunds within 7 days if letter not opened. See{' '}
-                <a href="/refunds" className="underline text-gold">Refund Policy</a>.
+                7 din mein refund agar letter open nahi hua. {' '}
+                <a href="/refunds" className="underline text-gold">Refund Policy</a> dekho.
               </p>
             </div>
             <button
@@ -613,13 +613,13 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               disabled={saving}
               className="w-full rounded-full bg-blood py-3 font-semibold text-white hover:bg-blood-dark disabled:opacity-50"
             >
-              {saving ? 'Processing...' : 'Pay ₹149 with UPI'}
+              {saving ? 'Process ho raha...' : 'UPI se ₹149 pay karo'}
             </button>
             <button
               onClick={() => { setShowCheckout(false); setPendingCardId(null); onBack(); }}
               className="w-full mt-3 text-slate-400 text-sm"
             >
-              Maybe later
+              Baad mein dekhenge
             </button>
           </div>
         </div>
@@ -630,11 +630,11 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setPreviewOpen(false)}>
           <div className="w-full max-w-md bg-slate-900 border border-white/10 rounded-2xl overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-white/10">
-              <h3 className="font-display text-gold">Preview Your Letter</h3>
+              <h3 className="font-display text-gold">Letter ka Preview dekho</h3>
               <button onClick={() => setPreviewOpen(false)} className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-400 hover:text-white transition">✕</button>
             </div>
             <div className="p-4 max-h-[60vh] overflow-y-auto">
-              <p className="text-sm text-slate-400 mb-3 text-center">Preview shows how the recipient will see your letter</p>
+              <p className="text-sm text-slate-400 mb-3 text-center">Preview dikhaega ki recipient letter kaise dekhega</p>
               <div className="space-y-4">
                 {STEPS.slice(0, 5).map((s) => {
                   const p = draft.pages[s.id as 1|2|3|4|5];
@@ -658,7 +658,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
         {/* Header + Progress */}
         <div className="mb-8">
           <div className="flex items-center justify-between mb-4">
-            <h1 className="serif text-2xl text-gold">Guided Letter Editor</h1>
+            <h1 className="serif text-2xl text-gold">Apna Letter Banayein</h1>
             <button type="button" onClick={onBack} className="text-sm text-slate-400 hover:text-white">Cancel</button>
           </div>
           {/* Progress bar */}
@@ -691,7 +691,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               'bg-slate-600'
             }`} />
             <span className="text-slate-400">
-              {saveStatus === 'saving' ? 'Saving…' : saveStatus === 'saved' ? 'Saved locally' : 'Ready'}
+              {saveStatus === 'saving' ? 'Save ho raha…' : saveStatus === 'saved' ? 'Locally save hua' : 'Taiyaar'}
             </span>
           </div>
           <button
@@ -699,7 +699,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
             onClick={() => setPreviewOpen(true)}
             className="px-3 py-1.5 text-xs rounded-full bg-white/10 border border-white/10 text-slate-300 hover:bg-white/20 hover:text-white transition"
           >
-            Preview Card
+            Card Preview
           </button>
         </div>
 
@@ -714,7 +714,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               onClick={prevStep}
               className="flex-1 rounded-full bg-white/10 py-3 font-semibold text-white transition hover:bg-white/20"
             >
-              ← Back
+              ← Wapas
             </button>
           )}
           {draft.step < 6 ? (
@@ -723,7 +723,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
               onClick={nextStep}
               className="flex-1 rounded-full bg-blood py-3 font-semibold text-white transition hover:bg-blood-dark"
             >
-              Continue →
+              Aage badho →
             </button>
           ) : (
             <div className="flex gap-4 w-full">
@@ -733,7 +733,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 onClick={() => handleSave('draft')}
                 className="flex-1 rounded-full bg-white/10 py-3 font-semibold text-white transition hover:bg-white/20"
               >
-                Save as Unfinished
+                Unfinished save karo
               </button>
               <button
                 type="button"
@@ -741,7 +741,7 @@ export default function Editor({ onBack }: { onBack: () => void }) {
                 onClick={() => handleSave('paid')}
                 className="flex-1 rounded-full bg-blood py-3 font-semibold text-white transition hover:bg-blood-dark"
               >
-                {saving ? 'Saving…' : 'Save & Continue to Checkout'}
+                {saving ? 'Save ho raha…' : 'Save karo & Checkout jao'}
               </button>
             </div>
           )}
